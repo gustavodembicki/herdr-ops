@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pull request panel options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--canvas:#131518;--chrome:#101114;--pane:#17191d;--raised:#25272b;--hover:#2c2e31;--line:#2d2f32;--fg:#eeeeef;--mut:#98999b;--dim:#696a6d;--focus:#96b2d7}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#0a0b0d;color:var(--fg);font:14px/1.45 Geist,Inter,"Segoe UI",system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+svg.i{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+
+/* chooser */
+#app{display:grid;grid-template-columns:432px minmax(0,1fr);height:100%}
+#side{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+#top{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+#top h1{font-size:19px;font-weight:600;margin:0 0 4px}
+#top p{margin:0 0 12px;color:var(--mut)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.b{min-height:32px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:var(--pane);color:var(--mut)}
+.b:hover{background:var(--hover);color:var(--fg)}
+.b[aria-pressed=true]{background:var(--hover);color:var(--fg);border-color:#4a4d52}
+.b.solid{background:var(--fg);color:#101114;border-color:var(--fg);font-weight:500}
+#list{flex:1;overflow-y:auto;padding:4px 12px 24px}
+#list h2{font-size:13px;font-weight:500;color:var(--dim);margin:18px 8px 4px}
+details.d{border-radius:9px}
+details.d[open]{background:var(--canvas);margin-block:4px;padding-bottom:10px}
+.d summary{display:flex;gap:10px;align-items:center;min-height:38px;padding:0 10px;cursor:pointer;list-style:none;border-radius:9px}
+.d summary::-webkit-details-marker{display:none}
+.d summary:hover{background:var(--pane)}
+.d summary b{font-weight:500;flex:1}
+.d summary span{color:var(--mut);font-size:13px;white-space:nowrap}
+.d summary span.same{color:var(--dim)}
+.o{display:block;margin:0 8px 8px;border:1px solid var(--line);border-radius:9px;cursor:pointer;overflow:hidden}
+.o:hover{border-color:#4a4d52}
+.o:has(input:checked){border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
+.o:has(:focus-visible){outline:2px solid var(--focus);outline-offset:3px}
+.o .h{display:flex;gap:9px;padding:9px 11px;align-items:baseline}
+.o input{accent-color:var(--focus);margin:0;translate:0 2px}
+.o .h div{flex:1}.o .h p{margin:0;color:var(--mut);font-size:13px}
+.o em{font-style:normal;font-size:12px;color:var(--focus);margin-left:6px}
+.thumb{border-top:1px solid var(--line);overflow:hidden;max-height:330px;background:var(--pane)}
+.thumb .pr{height:auto;border:0;border-radius:0;width:100%}
+.thumb .pad{padding:9px}
+.d textarea,#out{width:calc(100% - 16px);margin:0 8px;background:var(--chrome);border:1px solid var(--line);border-radius:7px;padding:8px 10px;resize:vertical}
+#foot{border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:10px;align-items:center}
+#foot span{flex:1;color:var(--mut);font-size:13px}
+#stage{display:flex;flex-direction:column;min-height:0}
+#bar{display:flex;gap:6px 18px;flex-wrap:wrap;padding:12px 18px}
+#bar .grow{flex:1}
+#fit{flex:1;min-height:0;margin:0 18px 18px;overflow:hidden;display:flex;justify-content:center;align-items:flex-start}
+dialog{background:var(--raised);color:var(--fg);border:1px solid #404244;border-radius:12px;width:min(680px,94vw);padding:20px}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 4px;font-size:17px}dialog p{margin:0 0 12px;color:var(--mut)}
+#out{width:100%;margin:0 0 12px;height:46vh;font:13px/1.5 "JetBrains Mono",monospace}
+
+/* herdr window */
+#win{flex:none;display:flex;background:var(--canvas);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px;position:relative}
+#sb{width:268px;flex:none;background:var(--chrome);border-right:1px solid var(--line);padding:9px 8px;font-size:13.5px}
+.ws{display:flex;align-items:center;gap:9px;height:34px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--pane);font-weight:600}
+.ws i{width:20px;height:20px;border-radius:5px;background:#22817a;font:600 11px/20px Geist,sans-serif;text-align:center}
+.ws svg{margin-left:auto;color:var(--dim)}
+.cap{color:var(--dim);font-size:12px;padding:0 8px;display:flex;align-items:center;gap:8px;height:30px}
+.cap u{width:5px;height:5px;border-radius:3px;background:var(--c)}.cap s{margin-left:auto;text-decoration:none}
+.sp{display:flex;align-items:center;gap:9px;height:29px;padding:0 3px;border-radius:7px;border:1px solid transparent}
+.sp.on{background:#262629;border-color:#3a3b3f}
+.sp u{width:3px;height:14px;border-radius:2px;background:var(--c)}.sp q{quotes:none;width:8px;height:8px;border-radius:4px;background:var(--s)}
+.sp svg{color:var(--mut)}
+.sub{font-size:11.5px;padding:0 0 6px 29px}
+#work{flex:1;display:flex;flex-direction:column}
+#ny{height:36px;display:flex;align-items:center;gap:7px;padding:0 12px;background:var(--chrome);border-bottom:1px solid var(--line);font-size:12px;color:var(--mut);white-space:nowrap}
+#ny b{font-weight:600;font-size:11.5px;margin-right:8px}
+#ny div{display:flex;gap:7px;align-items:center;height:25px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--pane)}
+#ny div span{color:var(--fg)}
+#tabs{height:42px;display:flex;align-items:center;gap:3px;padding:0 10px 0 14px;background:var(--chrome);border-bottom:1px solid var(--line);color:var(--mut);white-space:nowrap;overflow:hidden}
+#tabs>b{font-weight:600;color:var(--fg);padding-right:11px;margin-right:6px;border-right:1px solid var(--line)}
+#tabs div{display:flex;gap:7px;align-items:center;height:28px;padding:0 10px;border-radius:7px;border:1px solid transparent}
+#tabs .on{background:#262629;color:var(--fg);border-color:#3a3b3f}
+.cl{color:#d97757}
+#body{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
+#term{flex:1;border:1px solid var(--focus);border-radius:10px;background:var(--pane);overflow:hidden}
+#term header{display:flex;gap:8px;align-items:center;height:30px;padding:0 10px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap}
+#term header i{font-style:normal;color:var(--dim)}
+#term header em{margin-left:auto;font:600 11px/18px Geist,sans-serif;background:#372627;color:#f0705f;border-radius:4px;padding:0 6px}
+#term pre{margin:0;padding:12px 14px;font:13.5px/19px "JetBrains Mono",Consolas,monospace;color:#d2d4d9;white-space:pre-wrap}
+#panel{width:368px;flex:none;display:flex}
+#stat{height:28px;background:var(--chrome);border-top:1px solid var(--line)}
+#win.solo{border:0;background:none;overflow:visible}
+#win.solo #sb,#win.solo #ny,#win.solo #tabs,#win.solo #term,#win.solo #stat{display:none}
+#win.solo #body{justify-content:center;padding:0}
+#over{position:absolute;inset:0;background:#0007;display:grid;place-items:center;z-index:20}
+.guard{background:var(--raised);border:1px solid #3a3b3f;border-radius:10px;padding:18px;font-size:13px;width:480px;max-width:100%;display:flex;flex-direction:column;gap:12px}
+.thumb .guard{width:100%;border:0;border-radius:0}
+.guard .t{display:flex;justify-content:space-between}.guard .t b{font-size:15px;font-weight:600}.guard .t span,.guard .gn{color:var(--dim)}
+.guard p{margin:0;color:var(--mut)}.guard .ln{display:flex;gap:8px;font-size:12px;align-items:center}.guard .ln span:nth-child(2){flex:1}
+.guard .f{display:flex;gap:7px;flex-wrap:wrap;align-items:center;font-size:12px}
+.gb{height:30px;padding:0 12px;border-radius:8px;border:1px solid #404244;background:#2c2e31;display:inline-flex;align-items:center;gap:6px}
+.gb.p{background:#f0f0f1;color:#17191d}.gb.s{height:24px;padding:0 8px;border-radius:6px}
+.end{justify-content:flex-end}
+
+/* pull request panel */
+.pr{--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--info:#7aa2ff;--human:#c4a1ff;--dimc:#98999b;
+ width:100%;height:100%;display:flex;flex-direction:column;background:var(--pane);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;font-size:14.4px;line-height:1.35;color:var(--fg)}
+.pr[data-tone=soft]{--ok:#8fbf9f;--warn:#d3b27a;--bad:#e08b85;--info:#96b2d7;--human:#b5a6d6}
+.pr[data-tone=accent]{--ok:#98999b;--warn:#98999b;--bad:#e08b85;--info:#96b2d7;--human:#98999b}
+.pr[data-tone=mono]{--ok:#98999b;--warn:#98999b;--bad:#eeeeef;--info:#c6c7ca;--human:#98999b}
+.c-ok{--k:var(--ok)}.c-warn{--k:var(--warn)}.c-bad{--k:var(--bad)}.c-info{--k:var(--info)}.c-human{--k:var(--human)}.c-dim{--k:var(--dimc)}
+.pr [data-a]{cursor:pointer}
+.hd{display:flex;align-items:center;gap:8px;height:50px;padding:0 14px;border-bottom:1px solid var(--line);flex:none;white-space:nowrap}
+.hd.nb{border:0;height:46px}
+.hd b{font-weight:600;font-size:15.6px}.hd .n{color:var(--dim)}.sp1{flex:1}
+.ib{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:var(--mut);font-size:14px;flex:none}
+.ib:hover,.x:hover{background:var(--hover);color:var(--fg)}
+.dd{height:29px;padding:0 9px;display:flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--chrome);font-size:13.2px;white-space:nowrap;flex:none}
+.dd i,.dd u{font-style:normal;text-decoration:none;color:var(--dim)}.dd u{color:var(--info);font-size:10px}
+.pill{flex:none;border:1px solid var(--line);border-radius:11px;background:var(--chrome);padding:0 6px;font-size:10.8px;line-height:18px;color:var(--k,var(--mut));white-space:nowrap}
+.pill.c-bad,.pill.c-ok,.pill.c-info{border-color:color-mix(in srgb,var(--k) 32%,var(--pane))}
+.tb{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);align-items:center;flex:none}
+.chip{height:31px;padding:0 10px;border-radius:16px;border:1px solid var(--line);background:var(--chrome);display:flex;gap:5px;align-items:center;font-size:13.2px;color:var(--mut);white-space:nowrap}
+.chip.w{color:var(--warn)}.chip.on{border-color:var(--info);background:color-mix(in srgb,var(--info) 22%,var(--pane));color:var(--fg)}
+.chip span,.ut span,.sg span{color:var(--dim)}.chip.w span{color:inherit}
+.sr{flex:1;height:33px;border:1px solid var(--line);border-radius:8px;background:var(--chrome);display:flex;align-items:center;gap:7px;padding:0 10px;color:var(--dim);font-size:13.2px;white-space:nowrap;overflow:hidden}
+.sr span{flex:1;overflow:hidden}
+.tb.u{padding:0 8px 0 14px;gap:16px;height:38px}
+.ut{height:38px;display:flex;gap:5px;align-items:center;font-size:13.2px;color:var(--mut);border-bottom:2px solid transparent;white-space:nowrap}
+.ut.on{color:var(--fg);border-color:var(--fg)}
+.seg{flex:1;display:flex;padding:2px;border-radius:8px;background:var(--chrome);border:1px solid var(--line)}
+.sg{flex:1;height:26px;display:flex;gap:5px;justify-content:center;align-items:center;border-radius:6px;font-size:12.6px;color:var(--mut);white-space:nowrap}
+.sg.on{background:var(--hover);color:var(--fg)}
+.tb.col{flex-direction:column;align-items:stretch}.tb.col .seg,.tb.col .sr{flex:none}
+.ls{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:#3a3b3f transparent}
+.sh{display:flex;align-items:center;gap:7px;height:28px;padding:0 4px;font-size:13.2px}
+.sh .tw{color:var(--dim);font-size:9px;width:10px}.sh b{font-weight:600;flex:1;color:var(--k);text-transform:uppercase}
+.sh.plain b,.sh.dot b,.sh.rule b{text-transform:none;color:var(--mut);font-weight:500}.sh.plain b,.sh.dot b{flex:none}
+.sh .c{color:var(--dim)}.sh.dot:before{content:"";width:7px;height:7px;border-radius:4px;background:var(--k)}
+.sh.rule b{flex:none;font-size:12.4px}.sh.rule:after{content:"";flex:1;height:1px;background:var(--line);order:1}.sh.rule .c{order:2}
+.bd{display:flex;flex-direction:column;gap:7px}
+.row{position:relative;border:1px solid var(--line);border-radius:8px;padding:var(--py,8px) 10px;display:flex;flex-direction:column;gap:var(--g,6px)}
+.row:hover{background:color-mix(in srgb,var(--hover) 38%,transparent)}
+.pr[data-density=compact]{--py:4px;--g:1px;font-size:13.4px}.pr[data-density=airy]{--py:12px;--g:7px}
+.pr[data-density=compact] .bd{gap:4px}
+.pr[data-rows=flat] .bd,.pr[data-rows=inset] .bd{gap:0}
+.pr[data-rows=flat] .row{border:0;border-radius:0;border-bottom:1px solid #222428;padding-inline:4px}
+.pr[data-rows=flat] .bd>.row:last-child{border-bottom:0}
+.pr[data-rows=soft] .row{border-color:transparent;background:#1e2024}.pr[data-rows=soft] .row:hover{background:var(--raised)}
+.pr[data-rows=inset] .bd{border:1px solid var(--line);border-radius:9px;background:#1b1d21}
+.pr[data-rows=inset] .row{border:0;border-radius:0}.pr[data-rows=inset] .bd>.row+.row{border-top:1px solid var(--line)}
+.l1{display:flex;align-items:center;gap:7px;min-height:24px}
+.l1 .ti{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr:not([data-rows=now]) .ti{font-weight:500}
+.no{color:var(--dim);font-size:12px;white-space:nowrap;flex:none}
+.mk{width:9px;height:9px;border-radius:5px;background:var(--k);flex:none}.mi{color:var(--k);display:flex;flex:none;font-size:14px}
+.row.br:before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:var(--k)}.row.br{padding-left:13px!important}
+.x{color:var(--dim);padding:0 4px;border-radius:4px;flex:none;line-height:22px}
+.ct{height:24px;padding:0 8px;border-radius:5px;border:1px solid color-mix(in srgb,var(--k) 32%,var(--pane));background:color-mix(in srgb,var(--k) 16%,var(--pane));color:var(--k);font-size:12px;display:flex;align-items:center;white-space:nowrap;flex:none}
+.ct.gh{border-color:#3a3b3f;background:none;color:var(--fg)}.ct.tx{border:0;background:none;padding:0 3px;color:var(--info)}.ct.ic{border:0;background:none;padding:0 5px;font-size:14px}
+.ct:hover{filter:brightness(1.25)}
+.hv .ct,.hv .ex{display:none}.hv:hover .ct,.hv.show .ct,.hv:hover .ex{display:flex}
+.l2{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding-left:16px;font-size:12px;color:var(--mut)}
+.nomk .l2,.br .l2{padding-left:0}.l2.t{gap:0 5px}.l2.t>*:not(:last-child):after{content:"·";color:var(--dim);margin-left:5px;display:inline-block}
+.l2 .k{color:var(--k)}.l2 .q{color:var(--mut)}
+.l2 .g{display:flex;gap:3px;align-items:center;color:var(--k);margin-right:7px}
+.lk{color:var(--info)}.lk:hover{text-decoration:underline}
+.ex2{border-top:1px solid var(--line);padding-top:7px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:6px}
+.ex2 .r{display:flex;gap:5px;flex-wrap:wrap}.ex2 .dm{color:var(--dim)}
+.sb{height:24px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:var(--chrome);font-size:12px;display:inline-flex;align-items:center;color:var(--k,var(--fg));white-space:nowrap}
+.sb.so{background:var(--fg);color:#17191d;border-color:var(--fg)}
+.kv{display:grid;grid-template-columns:64px 1fr;gap:3px 10px}.kv span:nth-child(odd){color:var(--dim)}
+.qk{display:flex;gap:16px}
+.mn{position:absolute;right:8px;top:35px;z-index:9;width:214px;background:var(--raised);border:1px solid #3a3b3f;border-radius:8px;padding:4px;font-size:13.2px;box-shadow:0 8px 24px #0007}
+.mn.old{background:var(--chrome);border-color:var(--line)}
+.thumb .mn{position:static;margin-left:auto}
+.mn div{display:flex;gap:8px;align-items:center;height:29px;padding:0 8px;border-radius:4px;color:var(--k,var(--fg));cursor:pointer}
+.mn div:hover{background:var(--hover)}.mn div .r{margin-left:auto;color:var(--dim)}
+.mn hr{border:0;border-top:1px solid var(--line);margin:3px 0}.mn small{display:block;color:var(--dim);font-size:10.8px;padding:4px 8px 0}
+.st{border:1px solid var(--line);border-radius:8px;background:var(--chrome);padding:7px;display:flex;flex-direction:column;gap:6px}
+.st .rail{margin-left:6px;border-left:2px solid #34467a;padding-left:9px;display:flex;flex-direction:column;gap:6px}
+.st .row{background:var(--pane)}
+.stp{display:flex;align-items:center;gap:8px;min-height:27px;font-size:13.2px;position:relative}
+.stp .ti{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stp .k{color:var(--k);font-size:12px;white-space:nowrap}
+.stp+.stp:before{content:"";position:absolute;left:4px;top:-9px;height:18px;width:1px;background:#4a4d52}
+.stp .mk{z-index:1}
+.prog{display:flex;gap:3px;width:60px}.prog i{flex:1;height:4px;border-radius:2px;background:var(--k)}
+.nt{font-size:13.2px;padding:6px 12px;color:var(--warn);flex:none}
+.nt.bar{display:flex;gap:8px;color:var(--mut);background:#1e2024;border-bottom:1px solid var(--line);align-items:center;padding:8px 14px}
+.nt.toast{position:absolute;left:10px;right:10px;bottom:10px;background:var(--raised);border:1px solid #3a3b3f;border-radius:8px;color:var(--fg);display:flex;gap:8px;align-items:center;padding:10px 12px;box-shadow:0 8px 24px #0007;z-index:10}
+.thumb .nt.toast{position:static;margin:9px}
+.nt .lk{margin-left:auto}
+.done{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13.2px;flex:none}
+.done.old{background:color-mix(in srgb,var(--ok) 18%,var(--pane));color:var(--ok)}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:28px;text-align:center;color:var(--mut)}
+.mid svg{font-size:24px;color:var(--ok)}.mid b{font-weight:500;color:var(--fg)}
+.strip{margin:2px -10px calc(var(--py,8px)*-1);padding:7px 10px;background:var(--raised);display:flex;gap:6px;align-items:center;font-size:12.6px;border-radius:0 0 7px 7px}
+.strip>span:first-child{flex:1}
+.ask{position:absolute;inset:0;background:#0008;display:grid;place-items:center;z-index:12;padding:20px}
+.thumb .ask{position:static;background:none;padding:12px}
+.ask>div{background:var(--raised);border:1px solid #3a3b3f;border-radius:10px;padding:16px;width:100%;font-size:13.2px}
+.ask b{font-weight:600;font-size:14.4px}.ask p{margin:4px 0 14px;color:var(--mut)}.ask .r{display:flex;gap:7px;justify-content:flex-end}
+.mn div:not([class*=c-]),.sb:not([class*=c-]):not(.so){color:var(--fg)}.pill:not([class*=c-]){color:var(--mut)}
+@media(max-width:980px){#app{display:block;height:auto}html,body{height:auto}#side{border:0}#list{overflow:visible}#stage{height:88vh;position:static}#foot{position:sticky;bottom:0;background:#0a0b0d}#fit{margin-inline:8px}}
+</style>
+</head>
+<body>
+<div id="app">
+ <section id="side">
+  <div id="top">
+   <h1>Pull request panel options</h1>
+   <p>Open a topic and pick a version. The Herdr window updates as you choose.</p>
+   <div class="btns" id="presets"></div>
+  </div>
+  <div id="list"></div>
+  <div id="foot"><span id="count" aria-live="polite"></span><button class="b solid" id="finish">Get my choices</button></div>
+ </section>
+ <section id="stage">
+  <div id="bar">
+   <div class="btns" id="scenes" role="group" aria-label="Situation"></div><div class="grow"></div>
+   <div class="btns"><button class="b" id="cmp" aria-pressed="false">Show current design</button><button class="b" id="solo" aria-pressed="false">Panel only</button></div>
+  </div>
+  <div id="fit"><div id="win">
+   <div id="sb"></div>
+   <div id="work">
+    <div id="ny"></div><div id="tabs"></div>
+    <div id="body"><div id="term"></div><div id="panel"></div></div>
+    <div id="stat"></div>
+   </div>
+   <div id="over" hidden></div>
+  </div></div>
+ </section>
+</div>
+<dialog id="dlg"><h2>Your choices</h2><p id="msg">Copy this and paste it into Claude Code.</p>
+ <textarea id="out" readonly aria-label="Your choices as text"></textarea>
+ <div class="btns end"><button class="b" id="shut">Close</button><button class="b solid" id="copy">Copy</button></div></dialog>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const P={x:'M6 6l12 12M18 6L6 18',check:'M5 12.5l4.500 4.500L19 7.500',clock:'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18',refresh:'M20 11a8 8 0 10-2 6M20 5v6h-6',search:'M11 4a7 7 0 100 14 7 7 0 000-14M20 20l-4-4',filter:'M4 7h16M7 12h10M10 17h4',group:'M4 6h16M4 12h10M4 18h6',down:'M7 10l5 5 5-5',right:'M10 7l5 5-5 5',chat:'M4 5h16v11H9l-5 4z',bot:'M5 9h14v10H5zM12 9V5M9 13.500v1M15 13.500v1',commit:'M12 8.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7M3 12h5.500M15.500 12H21',merge:'M6 8v8M6 4a2 2 0 100 4 2 2 0 000-4M6 16a2 2 0 100 4 2 2 0 000-4M18 14a2 2 0 100 4 2 2 0 000-4M6 8c0 5 5 8 10 8',warn:'M12 4l9 16H3zM12 10v4M12 17v.1',pen:'M4 20l1-4L16 5l3 3L8 19z',eye:'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 10a2 2 0 100 4 2 2 0 000-4',out:'M8 16L17 7M9 7h8v8',link:'M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1',folder:'M3 6h6l2 2h10v11H3z',file:'M6 3h8l4 4v14H6zM9 12h6M9 16h6',play:'M8 5l11 7-11 7z',plus:'M12 5v14M5 12h14',card:'M4 5h16v14H4zM8 10h8M8 14h5',flask:'M9 3h6M10 3v6l-5 10h14L14 9V3',term:'M4 5h16v14H4zM8 10l2.500 2L8 14M13 15h3',info:'M12 11v5M12 8v.1M12 3a9 9 0 100 18 9 9 0 000-18'};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+/* made-up pull requests, covering every state the panel has */
+const PR={
+ 44:{n:44,repo:'shop',t:'Remove old feature flags',lens:'needs',why:0,ci:1,rev:'wait',com:2,head:'drop-flags',note:'Spring cleanup'},
+ 43:{n:43,repo:'shop',t:'New seasonal banner',lens:'needs',why:1,conflict:1,rev:'changes',human:1,ai:1,com:2,head:'seasonal-banner',space:'Seasonal banner'},
+ 41:{n:41,repo:'shop',t:'Retry failed checkouts',lens:'ready',rev:'ok',com:2,head:'checkout-retries',space:'Checkout retries'},
+ 46:{n:46,repo:'shop',t:'Index products by name',lens:'ready',rev:'ok',com:1,head:'search-index',space:'Faster search'},
+ 47:{n:47,repo:'shop',t:'Cache search results',lens:'waiting',rev:'wait',run:1,com:1,head:'search-cache',space:'Faster search'},
+ 48:{n:48,repo:'shop',t:'Show results while typing',lens:'draft',draft:1,com:1,head:'search-typing',space:'Faster search'},
+ 42:{n:42,repo:'shop',t:'Count checkout retries',lens:'waiting',rev:'wait',com:1,head:'count-retries',space:'Checkout retries'},
+ 12:{n:12,repo:'blog',t:'Larger text on small screens',lens:'draft',draft:1,com:1,head:'larger-text',suggest:'Blog redesign'}};
+const STACK=[46,47,48];
+const LC={needs:'bad',ready:'ok',waiting:'warn',draft:'dim'};
+
+const SECT={now:{needs:'Needs me',ready:'Ready to merge',waiting:'Waiting',draft:'Draft',why:['CI failing','Conflicts'],sep:' · '},
+ plain:{needs:'Needs attention',ready:'Ready to merge',waiting:'In review',draft:'Drafts',why:['checks failed','conflicts'],sep:': '},
+ short:{needs:'To do',ready:'Ready',waiting:'In review',draft:'Drafts',why:['checks','conflicts'],sep:', '},
+ state:{needs:'Blocked',ready:'Approved',waiting:'In review',draft:'Drafts',why:['checks','conflicts'],sep:' by '}};
+const WORD={now:{conflict:'conflict',ci:'CI ✕',run:'CI running',changes:'changes requested',human:'💬 1',ai:'🤖 1',ok:'✓ approved',wait:'awaiting review',com:'2 commits',draft:'draft'},
+ plain:{conflict:'Conflicts',ci:'Checks failed',run:'Checks running',changes:'Changes requested',human:'1 comment',ai:'1 AI comment',ok:'Approved',wait:'Needs review',com:'2 commits',draft:'Draft'},
+ short:{conflict:'Conflict',ci:'Failed',run:'Running',changes:'Changes',human:'1 comment',ai:'1 AI',ok:'Approved',wait:'Review',com:'2 commits',draft:'Draft'}};
+const ACT={now:{fix:'Rebase',rerun:'Re-run CI',validate:'Validate findings',review:'Answer AI',ready:'Ready for review',merge:'Merge',rebase:'Rebase'},
+ plain:{fix:'Fix conflicts',rerun:'Retry checks',validate:'Review comments',review:'Answer AI',ready:'Mark ready',merge:'Merge',rebase:'Rebase'},
+ short:{fix:'Resolve',rerun:'Retry',validate:'Review',review:'Reply',ready:'Publish',merge:'Merge',rebase:'Rebase'}};
+const LONG={fix:'Rebase (conflicts)',rerun:'Re-run failed CI',validate:'Validate human findings',review:'Answer AI reviews',ready:'Ready for review',merge:'Merge',rebase:'Rebase'};
+const ASK={fix:'Start rebase agent for',rebase:'Start rebase agent for',rerun:'Re-run failed CI for',validate:'Validate human findings on',review:'Answer the AI reviews of',ready:'Mark ready',merge:'Merge',close:'Close'};
+const EFFECT={fix:'An agent rebases and can force-push the branch.',rebase:'An agent rebases and can force-push the branch.',rerun:'Runs only the failed checks again.',validate:'An agent checks the comments, then asks you.',review:'An agent fixes, pushes and replies by itself.',ready:'Reviewers can start.',merge:'Merges into main.',close:'Closes it without merging.'};
+const AI={fix:'merge',rerun:'refresh',validate:'chat',review:'bot',ready:'eye',merge:'merge',rebase:'commit'};
+const AC={fix:'bad',rerun:'bad',validate:'info',review:'info',ready:'ok',merge:'ok',rebase:'info'};
+const OW={now:['Orphans','orphan'],nospace:['No space','No space'],un:['Unassigned','Unassigned'],unl:['Unlinked','Unlinked']};
+const SI={conflict:'warn',ci:'x',run:'clock',changes:'pen',human:'chat',ai:'bot',ok:'check',wait:'eye',com:'commit',draft:'pen'};
+
+/* topics: id, name, situation shown, options [id, name, description] (first = today) */
+const G=[
+['Look',[
+ ['tone','Colours','list',[['now','Current','Bright red, green, amber and blue'],['soft','Soft','Same meaning, muted to match the Herdr theme'],['accent','Problems only','Red for problems; everything else is grey'],['mono','Neutral','No colour; brightness shows what matters']]],
+ ['rows','Row style','list',[['now','Current cards','A border around every pull request'],['flat','Flat list','Thin lines between rows, no boxes'],['soft','Soft fill','A light fill, no border'],['inset','Grouped','One box per section, lines inside']]],
+ ['density','Spacing','list',[['now','Current','As it is today'],['compact','Compact','More pull requests on screen'],['airy','Relaxed','More room around each row']]],
+ ['marker','Status mark','list',[['now','Current dot','A coloured dot before the number'],['bar','Side bar','A thin bar on the left edge'],['icon','Icon','Alert, check, clock or pencil'],['none','None','The section name already says it']]]]],
+['Names',[
+ ['names','Section names','list',[['now','Current','Needs me, Ready to merge, Waiting, Draft'],['plain','Plain','Needs attention, Ready to merge, In review, Drafts'],['short','Short','To do, Ready, In review, Drafts'],['state','By state','Blocked, Approved, In review, Drafts']]],
+ ['words','Status words','list',[['now','Current','conflict, CI ✕, awaiting review, emoji counts'],['plain','Plain','Conflicts, Checks failed, Needs review, 1 comment'],['short','Short','Conflict, Failed, Review, 1 AI']]],
+ ['acts','Action names','menu',[['now','Current','Re-run CI, Validate findings, Ready for review'],['plain','Plain','Fix conflicts, Retry checks, Review comments, Mark ready'],['short','One word','Resolve, Retry, Review, Reply, Publish']]],
+ ['orphan','Name for “orphan”','unassigned',[['now','Orphans','The current name'],['un','Unassigned','Common in issue trackers'],['nospace','No space','Says exactly what is missing'],['unl','Unlinked','The space link is missing']]]]],
+['Layout',[
+ ['header','Title bar','list',[['now','Current','My PRs, a count, Group by and refresh'],['simple','Title and icons','Pull requests with a count; grouping becomes an icon'],['scope','Title is the filter','Click “All spaces” to change it; no separate filter row'],['slim','No title','The tab already says PRs, so the filters move up']]],
+ ['filters','Filters and search','list',[['now','Current','Two rows: pills, then status, search and Filters'],['tabs','Text tabs','One row; search and filters are icons'],['segment','Segmented','One switch, with search below'],['search','Search only','One field; every filter is behind its icon']]],
+ ['head','Section title style','list',[['now','Current','Coloured capitals and a count pill'],['plain','Quiet','Grey text and a small count'],['dot','Coloured dot','Grey text; the dot carries the colour'],['rule','Divider','Small text on a line']]],
+ ['split','Problem sections','list',[['now','One per problem','CI failing and conflicts are separate'],['one','One section','All problems together, worst first']]],
+ ['num','Repository and number','list',[['now','Before the title','The current place'],['below','Second line','The title gets the full width'],['after','After the title','Small and grey']]],
+ ['info','Status details','list',[['now','Current pills','One pill for each fact'],['text','Plain text','Facts separated by dots; only problems get colour'],['icons','Icons','Small icons; hover for the words'],['top','Most important only','One fact; the rest shows when you open the row']]],
+ ['btn','Main action','list',[['now','Current','A tinted button in the status colour'],['ghost','Outline','A neutral button'],['link','Text link','No box at all'],['icon','Icon','Smallest; hover for the name'],['hover','On hover','Hidden until you point at the row']]]]],
+['Situations',[
+ ['stack','Stacked pull requests','stack',[['now','Current','Cards nested inside a card'],['steps','Steps','One card with a line for each pull request'],['progress','Progress','One closed row with a progress bar; click to open'],['flat','Numbered rows','Normal rows marked 1/3, 2/3, 3/3']]],
+ ['assign','Without a space','unassigned',[['now','Current','An extra line with a dropdown'],['link','Small link','“Add to space” in the details line'],['menu','Menu only','Just the label; use the ⋯ menu']]],
+ ['open','Opened row','expanded',[['now','Current','Lines, pills and a row of buttons'],['table','Small table','Labels and values, then quiet links'],['lines','Two lines','Branch and reviews, then icons']]],
+ ['menu','⋯ menu','menu',[['now','Current','Everything in one long list'],['short','Short','“Move to” opens a second page'],['icons','Short, with icons','The same, with an icon for each item']]],
+ ['confirm','Confirmation','confirm',[['now','Current','A red question under the row'],['swap','In place','The button turns into Confirm and Cancel'],['strip','Footer','Says what will happen, under the row'],['dialog','Dialog','A small box over the panel']]],
+ ['notice','Messages','notice',[['now','Current','Amber text above the list'],['bar','Quiet bar','A grey line you can close'],['toast','Toast','Appears at the bottom, then goes away'],['row','On the row','Shown on the pull request it is about']]],
+ ['done','All finished','done',[['now','Current','A green banner and an empty list'],['center','Centred','A check mark and one button'],['line','One line','Text and a link']]],
+ ['guard','Closing a space','guard',[['now','Current','Explanation and a button for each space'],['short','Short','One sentence and a Move to menu'],['status','With status','Shows why each one is still open']]]]]];
+const D=G.flatMap(g=>g[1]);
+const SCN=[['list','List'],['stack','Stack'],['expanded','Opened row'],['menu','Menu'],['confirm','Confirm'],['notice','Message'],['unassigned','Without a space'],['done','All finished'],['guard','Closing a space']];
+const NOW=Object.fromEntries(D.map(d=>[d[0],'now']));
+const PRE={Suggested:{tone:'soft',rows:'flat',density:'now',marker:'now',names:'plain',words:'plain',acts:'plain',orphan:'un',header:'simple',filters:'tabs',head:'plain',split:'one',num:'below',info:'text',btn:'ghost',stack:'steps',assign:'link',open:'table',menu:'short',confirm:'strip',notice:'toast',done:'center',guard:'short'},
+ Minimal:{tone:'accent',rows:'flat',density:'compact',marker:'none',names:'short',words:'short',acts:'short',orphan:'un',header:'slim',filters:'tabs',head:'plain',split:'one',num:'below',info:'top',btn:'hover',stack:'progress',assign:'menu',open:'lines',menu:'short',confirm:'swap',notice:'row',done:'line',guard:'short'},
+ Current:NOW};
+const KEY='herdr-pr-options';
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const S={...PRE.Suggested},N={};
+for(const d of D){if(d[3].some(o=>o[0]===saved.S?.[d[0]]))S[d[0]]=saved.S[d[0]];if(typeof saved.N?.[d[0]]==='string')N[d[0]]=saved.N[d[0]]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,N}))}catch{}};
+
+/* ---- panel pieces: every one takes the choices (s) and the panel state (u) ---- */
+const facts=p=>[p.conflict&&['conflict','bad'],p.ci&&['ci','bad'],p.run&&['run','warn'],p.rev==='changes'&&['changes','bad'],p.human&&['human','human'],p.ai&&['ai','info'],p.rev==='ok'&&['ok','ok'],p.rev==='wait'&&['wait','warn'],p.com>1&&['com','warn'],p.draft&&['draft','dim']].filter(Boolean);
+const actsOf=p=>[p.conflict&&'fix',p.ci&&'rerun',p.human&&'validate',p.ai&&'review',p.draft&&'ready',p.rev==='ok'&&'merge',!p.conflict&&p.com>1&&'rebase'].filter(Boolean);
+const ref=p=>`${p.repo} #${p.n}`;
+const inScope=(u,p)=>u.scope==='all'||(u.scope==='space'?p.space===u.active:!p.space);
+const cnt=(u,k)=>Object.values(PR).filter(p=>inScope({...u,scope:k},p)).length;
+const scopes=(s,u)=>[['space','This space'],['all','All'],['orphans',OW[s.orphan][0]]].map(([k,l])=>({k,l,n:cnt(u,k),on:u.scope===k}));
+const ib=(i,t,a='')=>`<span class="ib" title="${t}" ${a}>${I(i)}</span>`;
+function header(s,u){
+ const total=Object.values(PR).filter(p=>inScope(u,p)).length,merged=s.filters==='tabs'?ib('search','Search')+ib('filter','Filters'):'';
+ const end=ib('group','Group by')+ib('refresh','Refresh');
+ if(s.header==='now')return `<div class="hd"><b>My PRs</b><span class="pill">${total} open</span><span class="sp1"></span><span class="dd"><i>Group by</i>Status<u>▾</u></span>${ib('refresh','Refresh')}</div>`;
+ if(s.header==='simple')return `<div class="hd ${s.filters==='now'?'':'nb'}"><b>Pull requests</b><span class="n">${total}</span><span class="sp1"></span>${end}</div>`;
+ const c=scopes(s,u);
+ if(s.header==='scope'){const o=c.find(x=>x.on);return `<div class="hd"><b data-a="cycle" title="Click to change">${o.k==='all'?'All spaces':o.l} ${I('down')}</b><span class="n">${o.n}</span><span class="sp1"></span>${merged}${end}</div>`}
+ return `<div class="tb u" style="gap:12px">${tabs(c)}<span class="sp1"></span>${merged||ib('group','Group by')}${ib('refresh','Refresh')}</div>`;
+}
+const tabs=c=>c.map(x=>`<span class="ut ${x.on?'on':''}" data-a="scope" data-v="${x.k}">${x.l} <span>${x.n}</span></span>`).join('');
+function filters(s,u){
+ const c=scopes(s,u),own=s.header==='scope'||s.header==='slim';
+ const field=`<div class="sr">${I('search')}<span>Search</span>${I('filter')}</div>`;
+ if(s.filters==='now')return (own?'':`<div class="tb">${c.map(x=>`<span class="chip ${x.on?'on':''} ${x.k==='orphans'&&x.n?'w':''}" data-a="scope" data-v="${x.k}">${x.l} <span>${x.n}</span></span>`).join('')}</div>`)+`<div class="tb"><span class="dd"><i>Status</i>All ${c.find(x=>x.on).n}<u>▾</u></span><div class="sr"><span>Search title, #number, branch</span></div><span class="dd">Filters<u>▾</u></span></div>`;
+ if(s.filters==='tabs')return own?'':`<div class="tb u">${tabs(c)}<span class="sp1"></span>${ib('search','Search')}${ib('filter','Filters')}</div>`;
+ if(s.filters==='segment')return `<div class="tb col">${own?'':`<div class="seg">${c.map(x=>`<span class="sg ${x.on?'on':''}" data-a="scope" data-v="${x.k}">${x.l} <span>${x.n}</span></span>`).join('')}</div>`}${field}</div>`;
+ return `<div class="tb">${field}</div>`;
+}
+function details(s,u,p,extra=''){
+ const w=WORD[s.words],f=facts(p),o=[];
+ const own=u.scope!=='space'&&!u.inStack;
+ if(s.num==='below')o.push(`<span class="q">${ref(p)}</span>`);
+ const pill=s.info==='now',txt=!pill;
+ if(own){if(p.space){if(s.info!=='top')o.push(pill?`<span class="pill c-info">${p.space}</span>`:`<span class="q">${p.space}</span>`)}else o.push(pill?`<span class="pill c-warn">${OW[s.orphan][1]}</span>`:`<span class="k c-warn">${OW[s.orphan][1]}</span>`)}
+ if(!p.space&&s.assign==='link'&&!u.inStack)o.push(`<span class="lk" data-a="menu" data-v="${p.n}">${p.suggest?`Add to ${p.suggest}`:'Add to space'}</span>`);
+ if(pill)o.push(...f.map(([k,c])=>`<span class="pill c-${c}">${w[k]}</span>`));
+ else if(s.info==='icons')o.push(`<span style="display:inline-flex">${f.map(([k,c])=>`<span class="g c-${c}" title="${WORD.plain[k]}">${I(SI[k])}${k==='human'||k==='ai'?1:k==='com'?2:''}</span>`).join('')}</span>`);
+ else o.push(...(s.info==='top'?f.slice(0,1):f).map(([k,c])=>`<span class="${c==='bad'||c==='ok'?'k c-'+c:'q'}">${w[k]}</span>`));
+ return o.length?`<div class="l2 ${txt?'t':''}">${o.join('')}</div>`:'';
+}
+const mark=(s,p)=>s.marker==='now'?'<span class="mk"></span>':s.marker==='icon'?`<span class="mi">${I({needs:'warn',ready:'check',waiting:'clock',draft:'pen'}[p.lens])}</span>`:'';
+const btns=(yes,cls='')=>`<span class="sb" data-a="no">Cancel</span><span class="sb ${cls}" data-a="yes">${yes}</span>`;
+const aname=(s,a)=>a==='close'?'Close':ACT[s.acts][a];
+function row(s,u,p,pre=''){
+ const a=actsOf(p)[0],asking=u.ask?.n===p.n&&u.ask,open=u.open===p.n;
+ const cls=`row c-${LC[p.lens]} ${s.marker==='bar'?'br':s.marker==='none'?'nomk':''} ${s.btn==='hover'?'hv':''} ${u.show?'show':''}`;
+ const num=`<span class="no">${s.num==='now'?ref(p):'#'+p.n}</span>`;
+ let cta=a?`<span class="ct c-${AC[a]} ${{ghost:'gh',hover:'gh',link:'tx',icon:'ic'}[s.btn]||''}" data-a="ask" data-v="${p.n}" data-k="${a}" title="${aname(s,a)}">${s.btn==='icon'?I(AI[a]):aname(s,a)}</span>`:'';
+ if(asking&&s.confirm==='swap')cta=btns(aname(s,asking.k)+'?','so');
+ let h=`<div class="${cls}" data-a="row" data-v="${p.n}"><div class="l1">${mark(s,p)}${pre}${s.num==='now'?num:''}<span class="ti" title="${p.t}">${p.t}${s.num==='after'?` <span class="no">${ref(p)}</span>`:''}</span>${s.btn==='now'?'<span class="x" title="Open in browser">↗</span>':''}${cta}<span class="x" data-a="menu" data-v="${p.n}" title="More">⋯</span></div>${details(s,u,p)}`;
+ if(!p.space&&s.assign==='now'&&!u.inStack)h+=`<div class="l2">${p.note?`<span class="k c-warn">From closed space “${p.note}”</span>`:''}${p.suggest?`<span class="k c-info">Suggested: ${p.suggest}</span><span class="sb c-ok" style="height:22px;font-size:10.8px">Accept</span>`:''}<span class="dd" data-a="menu" data-v="${p.n}"><i>Space</i>Assign to…<u>▾</u></span></div>`;
+ if(u.notice?.n===p.n&&s.notice==='row')h+=`<div class="l2"><span class="k c-info">${esc(u.notice.short)}</span></div>`;
+ if(open)h+=opened(s,p);
+ if(asking&&s.confirm==='now')h+=`<div class="ex2"><div class="r" style="align-items:center"><span style="color:var(--bad)">${ASK[asking.k]} #${p.n}?</span><span class="sb c-bad" data-a="yes">Confirm</span><span class="sb c-dim" data-a="no">Cancel</span></div></div>`;
+ if(asking&&s.confirm==='strip')h+=`<div class="strip"><span>${EFFECT[asking.k]}</span>${btns(aname(s,asking.k),'so')}</div>`;
+ if(u.menu===p.n)h+=menu(s,u,p,a);
+ return h+'</div>';
+}
+function opened(s,p){
+ const w=WORD[s.words],rv=p.rev==='changes'?'Changes requested by robin':p.rev==='ok'?'Approved by robin':p.draft?'Not requested':'Not reviewed yet';
+ const th=[p.human&&'1 comment',p.ai&&'1 AI comment'].filter(Boolean).join(', ')||'None';
+ const sp=p.space||OW[s.orphan][1];
+ if(s.open==='now')return `<div class="ex2"><div>${p.repo==='blog'?'acme/blog':'acme/shop'} · main ← ${p.head}</div><div class="dm">by sam</div><div class="dm">Space · ${sp}</div><div class="r">${p.rev?`<span class="pill c-${{changes:'bad',ok:'ok',wait:'warn'}[p.rev]}">${{changes:'Changes required',ok:'Approved',wait:'Review required'}[p.rev]}</span>`:''}${p.human?'<span class="pill c-human">Human · 1 open thread</span>':''}${p.ai?'<span class="pill c-info">AI · 1 open thread</span>':''}</div><div class="r">${actsOf(p).map(a=>`<span class="sb c-${AC[a]}" data-a="ask" data-v="${p.n}" data-k="${a}">${s.acts==='now'?LONG[a]:aname(s,a)}</span>`).join('')}<span class="sb">Open ↗</span><span class="sb c-dim">Refresh</span><span class="sb c-dim">Copy link</span><span class="sb c-bad" data-a="ask" data-v="${p.n}" data-k="close">Close PR</span></div></div>`;
+ const chk=p.ci?w.ci:p.run?w.run:'Passed';
+ if(s.open==='table')return `<div class="ex2"><div class="kv"><span>Branch</span><span>${p.head} → main</span><span>Checks</span><span>${chk}</span><span>Review</span><span>${rv}</span><span>Comments</span><span>${th}</span><span>Space</span><span>${sp}</span></div><div class="qk"><span class="lk">Open</span><span class="lk">Copy link</span><span class="lk">Refresh</span></div></div>`;
+ return `<div class="ex2"><div>${p.head} → main · ${sp}</div><div style="display:flex;align-items:center"><span class="sp1">${rv}${th==='None'?'':', '+th}</span>${ib('out','Open')}${ib('link','Copy link')}${ib('refresh','Refresh')}</div></div>`;
+}
+function menu(s,u,p,a){
+ const more=actsOf(p).filter(x=>x!==a),ic=s.menu==='icons',it=(i,l,c='',x='',at='')=>`<div class="${c}" ${at}>${ic?I(i):''}${l}${x}</div>`;
+ const go=k=>`data-a="ask" data-v="${p.n}" data-k="${k}"`,all=['Checkout retries','Faster search','Seasonal banner','Blog redesign'];
+ const ex=more.map(k=>it(AI[k],s.menu==='now'&&s.acts==='now'?LONG[k]:aname(s,k),s.menu==='now'?'c-'+AC[k]:'','',go(k))).join('')+(more.length?'<hr>':'');
+ if(s.menu==='now')return `<div class="mn old" data-a="stop">${ex}<div>Open in browser ↗</div><div class="c-dim">Refresh</div><div class="c-dim">Copy link</div><hr><small>Move to group</small><div class="c-dim">✓ No group</div><div class="c-info">+ New group</div><hr><small>Move to space</small>${all.map(x=>`<div class="c-dim">${x===p.space?'✓':'&nbsp;&nbsp;'} ${x}</div>`).join('')}<hr><div class="c-bad" ${go('close')}>Close PR</div></div>`;
+ if(u.page){const l=u.page==='space'?all:['No group','New group…'];return `<div class="mn" data-a="stop"><div class="c-dim" data-a="page" data-v="">‹ Back</div><hr>${l.map(x=>`<div data-a="page" data-v="">${x}<span class="r">${x===(p.space||(u.page==='group'&&'No group'))?'✓':''}</span></div>`).join('')}</div>`}
+ const r=`<span class="r">${I('right')}</span>`;
+ return `<div class="mn" data-a="stop">${ex}${it('out','Open in browser')}${it('link','Copy link')}${it('refresh','Refresh')}<hr>${it('card','Move to space',"",r,'data-a="page" data-v="space"')}${it('folder','Move to group','',r,'data-a="page" data-v="group"')}<hr>${it('x','Close pull request','c-bad','',go('close'))}</div>`;
+}
+function stack(s,u){
+ const ps=STACK.map(n=>PR[n]),w=WORD[s.words],n='Index products by name',v={...u,inStack:1};
+ const sp=u.scope==='space'?'':'Faster search',shut=u.shut?.has('stack')!==(s.stack==='progress'),tw=shut?'▸':'▾';
+ if(s.stack==='flat')return ps.map((p,i)=>row(s,{...u},p,`<span class="no">${i+1}/3</span>`)).join('');
+ const step=()=>ps.map(p=>{const f=facts(p)[0],asking=u.ask?.n===p.n;return `<div class="stp c-${LC[p.lens]}"><span class="mk"></span><span class="no">#${p.n}</span><span class="ti">${p.t}</span>${asking?btns(aname(s,u.ask.k)+'?','so'):`<span class="k">${w[f[0]]}</span><span class="x" data-a="ask" data-v="${p.n}" data-k="${actsOf(p)[0]||'close'}">⋯</span>`}</div>`}).join('');
+ if(s.stack==='now')return `<div class="st"><div class="l1" data-a="shut" data-v="stack"><span class="no" style="color:var(--info)">${tw}</span><span class="ti">${n}</span><span class="pill">stack · 3</span>${sp?`<span class="pill c-info">${sp}</span>`:''}<span class="pill c-ok">✓ 1/3</span><span class="x">⋯</span></div>${shut?'':`<div class="rail">${ps.map(p=>row(s,v,p)).join('')}</div>`}</div>`;
+ const side=s.stack==='progress'?`<span class="prog" title="1 of 3 approved">${ps.map(p=>`<i class="c-${LC[p.lens]}" ${p.lens==='ready'?'':'style="opacity:.35"'}></i>`).join('')}</span>`:'';
+ return `<div class="row c-ok ${s.marker==='bar'?'br':''}"><div class="l1" data-a="shut" data-v="stack"><span class="no">${tw}</span><span class="ti">${n}</span>${side}<span class="x">⋯</span></div><div class="l2 t"><span class="q">Stack of 3</span>${sp?`<span class="q">${sp}</span>`:''}<span class="q">1 approved</span></div>${shut?'':`<div>${step()}</div>`}</div>`;
+}
+function sections(s,u){
+ const L=SECT[s.names],vis=n=>inScope(u,PR[n]);
+ const a=s.split==='one'?[['needs',L.needs,[44,43]]]:[['needs',L.needs+L.sep+L.why[0],[44]],['needs',L.needs+L.sep+L.why[1],[43]]];
+ return [...a,['ready',L.ready,[41,'stack']],['waiting',L.waiting,[42]],['draft',L.draft,[12]]].map(([l,t,x])=>[l,t,x.filter(n=>vis(n==='stack'?46:n))]).filter(x=>x[2].length);
+}
+const head=(s,l,t,n,shut)=>`<div class="sh c-${LC[l]} ${s.head==='now'?'':s.head}" data-a="shut" data-v="${esc(t)}">${s.head==='now'?`<span class="tw">${shut?'▸':'▾'}</span>`:''}<b>${t}</b>${s.head==='now'?`<span class="pill">${n}</span>`:`<span class="c">${n}</span>`}</div>`;
+const size=x=>x.reduce((n,k)=>n+(k==='stack'?3:1),0);
+const listing=(s,u)=>sections(s,u).map(([l,t,x])=>{const c=u.shut.has(t);return `<section>${head(s,l,t,size(x),c)}${c?'':`<div class="bd">${x.map(n=>n==='stack'?stack(s,u):row(s,u,PR[n])).join('')}</div>`}</section>`}).join('');
+function notice(s,u){
+ const m=u.notice;if(!m||s.notice==='row')return '';
+ if(s.notice==='now')return `<div class="nt">${esc(m.long)}</div>`;
+ return `<div class="nt ${s.notice}">${I(m.icon||'check')}<span>${esc(m.short)}</span><span class="lk" data-a="hush">${s.notice==='bar'?'Dismiss':m.icon?'OK':'Show tab'}</span></div>`;
+}
+function done(s){
+ if(s.done==='now')return `<div class="done old"><span class="sp1">✓ All done: every PR is merged or closed. This space can be closed.</span><span class="sb c-ok" data-a="guard">Close space</span></div><div class="nt" style="color:var(--dim)">No open pull requests in this space.</div>`;
+ if(s.done==='line')return `<div class="done"><span class="sp1" style="color:var(--mut)">All pull requests are finished.</span><span class="lk">Close space</span></div>`;
+ return `<div class="mid">${I('check')}<b>All merged</b><span>Nothing is left open in this space.</span><span class="sb" style="margin-top:8px">Close space</span></div>`;
+}
+const dialog=(s,u)=>!u.ask||s.confirm!=='dialog'?'':`<div class="ask"><div><b>${aname(s,u.ask.k)} #${u.ask.n}?</b><p>${EFFECT[u.ask.k]}</p><div class="r">${btns(aname(s,u.ask.k),'so')}</div></div></div>`;
+const wrap=(s,h)=>`<div class="pr" data-tone="${s.tone}" data-rows="${s.rows}" data-density="${s.density}">${h}</div>`;
+const panel=(s,u)=>wrap(s,header(s,u)+filters(s,u)+(s.notice==='toast'?'':notice(s,u))+(u.done?done(s):`<div class="ls">${listing(s,u)}</div>`)+(s.notice==='toast'?notice(s,u):'')+dialog(s,u));
+function guard(s){
+ const l=[[PR[41],'Approved, ready to merge'],[PR[42],'Needs review']],t=(x)=>`<div class="t"><b>${x}</b><span>Esc</span></div>`;
+ const end=(c,p)=>`<div class="f end"><span class="gb" data-a="shutguard">${c}</span><span class="gb p" data-a="shutguard">${p}</span></div>`;
+ const ln=l.map(([p,w])=>`<div class="ln"><span class="gn">${ref(p)}</span><span>${p.t}</span>${s.guard==='status'?`<span style="color:var(--mut)">${w}</span>`:''}</div>`).join('');
+ if(s.guard==='now')return `<div class="guard">${t('Can\'t close “Checkout retries”')}<p>This space still owns 2 open pull requests. A card isn't finished until everything is merged and fixed.</p><div style="min-height:70px">${ln}</div><div class="f"><span class="gn">Move all to</span>${['Faster search','Seasonal banner','Blog redesign','Local setup'].map(x=>`<span class="gb s">${x}</span>`).join('')}</div>${end('Cancel','Show PRs')}</div>`;
+ return `<div class="guard">${t(s.guard==='short'?'2 pull requests are still open':'Finish these before closing')}${s.guard==='short'?'<p>Finish them, or move them to another space.</p>':''}<div style="display:grid;gap:5px">${ln}</div><div class="f" style="justify-content:space-between"><span class="gb">Move to… ${I('down')}</span><span class="f"><span class="gb" data-a="shutguard">Cancel</span><span class="gb p" data-a="shutguard">Show pull requests</span></span></div></div>`;
+}
+
+/* ---- small preview in each option ---- */
+const base=()=>({scope:'all',active:'Seasonal banner',shut:new Set()});
+const STARTED={n:43,long:'Started a rebase agent for #43 in tab "rebase #43".',short:'Rebasing #43 in a new tab'};
+function thumb(id,s){
+ const u=base(),two=(x={})=>`<div class="pad"><div class="bd">${row(s,{...u,show:1,...x},PR[43])}${row(s,u,PR[41])}</div></div>`,one=(p,x)=>`<div class="pad"><div class="bd">${row(s,{...u,...x},p)}</div></div>`;
+ if(id==='guard')return guard(s);
+ let h;
+ if(id==='header'||id==='filters')h=header(s,u)+filters(s,u);
+ else if(['names','head','split'].includes(id))h=`<div class="pad">${sections(s,u).map(([l,t,x])=>head(s,l,t,size(x))).join('')}</div>`;
+ else if(id==='words'||id==='info'||id==='num')h=`<div class="pad"><div class="bd">${[43,44,41].map(n=>row(s,u,PR[n])).join('')}</div></div>`;
+ else if(id==='acts')h=`<div class="pad" style="display:flex;gap:6px;flex-wrap:wrap">${['fix','rerun','validate','review','ready','merge','rebase'].map(a=>`<span class="ct c-${AC[a]} ${s.btn==='now'?'':'gh'}">${aname(s,a)}</span>`).join('')}</div>`;
+ else if(id==='orphan'||id==='assign')h=`<div class="pad"><div class="bd">${row(s,u,PR[44])}${row(s,u,PR[12])}</div></div>`;
+ else if(id==='stack')h=`<div class="pad"><div class="bd">${stack(s,u)}</div></div>`;
+ else if(id==='open')h=one(PR[43],{open:43});
+ else if(id==='menu')h=`<div class="pad">${menu(s,u,PR[43],'fix')}</div>`;
+ else if(id==='confirm')h=s.confirm==='dialog'?dialog(s,{ask:{n:41,k:'merge'}}):one(PR[41],{ask:{n:41,k:'merge'}});
+ else if(id==='notice')h=s.notice==='row'?one(PR[43],{notice:STARTED}):notice(s,{notice:STARTED});
+ else if(id==='done')h=done(s);
+ else h=two();
+ return wrap(s,h);
+}
+
+/* ---- window around the panel ---- */
+const spc=(n,c,st,i,sub,sc,on)=>`<div class="sp ${on?'on':''}" style="--c:${c};--s:${st}"><u></u><q></q>${I(i)}<span>${n}</span></div>${sub?`<div class="sub" style="color:${sc}">${sub}</div>`:''}`;
+const cap=(t,c)=>`<div class="cap" style="--c:${c}"><u></u>${t}<s>1 ${I('down')}</s></div>`;
+function frame(active){
+ const ck=active==='Checkout retries';
+ $('#sb').innerHTML=`<div class="ws"><i>M</i>Main${I('down')}</div><div class="cap">Operations<s>${I('group')} &nbsp;${I('plus')}</s></div>${cap('Critical','#d98a8f')}${spc('Checkout retries','#d98a8f','#f0705f','card','','',ck)}${cap('High','#d9b97c')}${spc('Faster search','#d9b97c','#7aa2ff','flask','Done · search · 1m','#7aa2ff')}${cap('Medium','#96b2d7')}${spc('Seasonal banner','#96b2d7','#e5c07b','eye','Working · banner · 1m','#e5c07b',!ck)}${cap('Low','#98999b')}${spc('Blog redesign','#98999b','#4a4d52','card')}${spc('Local setup','#98999b','#4a4d52','term')}`;
+ $('#ny').innerHTML=`<b>Needs you</b><div><i style="color:#f0705f;font-style:normal">●</i><span>Checkout retries</span>Main ${I('x')}</div><div style="color:#7aa2ff">${I('check')}<span>Faster search</span><i style="color:var(--mut);font-style:normal">Main</i></div>`;
+ $('#tabs').innerHTML=`<b>${active}</b><div>${I('file')}Context</div><div class="on"><span class="cl">${I('bot')}</span>${ck?'retries':'banner'} ${I('x')}</div><span class="sp1"></span><div>${I('plus')}</div><div>${I('file')}Files</div><div>${I('commit')}Changes</div><div class="on">${I('merge')}PRs</div><div>−</div><div>□</div><div>${I('x')}</div>`;
+ $('#term').innerHTML=`<header><span class="cl">${I('bot')}</span>Claude Code <i>~/projects/shop-${ck?'checkout':'banner'}</i>${ck?'<em>Needs you</em>':''}</header>`+(ck?`<pre><span style="color:#8a8c91">&gt; Add three retries to the checkout payment</span>\n\n<span style="color:#a7bf8a">●</span> Read src/checkout.js, src/retry.js\n<span style="color:#a7bf8a">●</span> Edited <b>src/retry.js</b>  <span style="color:#a7bf8a">+18</span> <span style="color:#d98a7a">-4</span>\n<span style="color:#a7bf8a">●</span> Tests: 14 passed\n\n<span style="color:#d9b97c">?</span> <b>How long should it wait between tries?</b>\n<span style="color:#8fbccb">  &gt; 1. Longer each time: 1, 2, 4 seconds</span>\n    2. Always 2 seconds</pre>`:`<pre><span style="color:#8a8c91">&gt; Make the banner fit small screens</span>\n\n<span style="color:#a7bf8a">●</span> Read src/banner.css\n<span style="color:#a7bf8a">●</span> Edited <b>src/banner.css</b>  <span style="color:#a7bf8a">+9</span> <span style="color:#d98a7a">-3</span>\n<span style="color:#8fbccb">●</span> Checking the page at 400 px...</pre>`);
+}
+let U=base(),scene='list',cmp=false,solo=false;
+function play(id){
+ scene=id;U=base();
+ if(id==='expanded')U.open=43;
+ if(id==='menu')U.menu=43;
+ if(id==='confirm')U.ask={n:43,k:'fix'};
+ if(id==='notice')U.notice=STARTED;
+ if(id==='unassigned')U.scope='orphans';
+ if(id==='stack')U.scope='space',U.active='Faster search';
+ if(id==='done')U.scope='space',U.active='Local setup',U.done=1;
+ if(id==='guard')U.scope='space',U.active='Checkout retries',U.guard=1;
+ draw(true);
+}
+function draw(reset){
+ const s=cmp?NOW:S,top=$('#panel .ls')?.scrollTop||0;
+ frame(U.active);
+ $('#panel').innerHTML=panel(s,U);
+ if(!reset&&$('#panel .ls'))$('#panel .ls').scrollTop=top;
+ $('#over').hidden=!U.guard;$('#over').innerHTML=U.guard?guard(s):'';
+ for(const b of document.querySelectorAll('#scenes .b'))b.setAttribute('aria-pressed',b.dataset.v===scene);
+ $('#cmp').setAttribute('aria-pressed',cmp);$('#solo').setAttribute('aria-pressed',solo);
+}
+function fit(){
+ const f=$('#fit'),w=f.clientWidth,h=f.clientHeight,W=$('#win');
+ const nw=solo?480:Math.max(1080,w),z=Math.min(solo?1.5:1,w/nw);
+ W.className=solo?'solo':'';W.style.zoom=z;W.style.width=nw+'px';W.style.height=h/z+'px';
+}
+$('#win').onclick=e=>{
+ const t=e.target.closest('[data-a]');if(!t){if(U.menu){U.menu=null;draw()}return}
+ const {a,v,k}=t.dataset,n=+v;
+ if(a==='stop')return;
+ if(a==='row'){if(U.menu)U.menu=null;else U.open=U.open===n?null:n}
+ if(a==='menu'){U.menu=U.menu===n?null:n;U.page=''}
+ if(a==='page')U.page=v;
+ if(a==='ask'){U.ask={n,k};U.menu=null}
+ if(a==='no')U.ask=null;
+ if(a==='yes'){const {n,k}=U.ask,x=aname(cmp?NOW:S,k);U.ask=null;U.notice=k==='fix'||k==='rebase'?{...STARTED,n,long:STARTED.long.replaceAll('43',n),short:STARTED.short.replace('43',n)}:{n,long:`${ASK[k]} #${n}: done (example).`,short:`${x} #${n}: done (example)`,icon:'check'}}
+ if(a==='hush')U.notice=null;
+ if(a==='shutguard')U.guard=0;
+ if(a==='guard')return;
+ if(a==='scope'||a==='cycle'){U.scope=a==='scope'?v:{all:'space',space:'orphans',orphans:'all'}[U.scope];U.done=0}
+ if(a==='shut'&&!U.shut.delete(v))U.shut.add(v);
+ draw();
+};
+
+/* ---- chooser ---- */
+const nameOf=d=>d[3].find(o=>o[0]===S[d[0]])[1];
+function labels(){
+ for(const d of D){const e=$(`#d-${d[0]} summary span`);e.textContent=nameOf(d);e.className=S[d[0]]==='now'?'same':''}
+ const c=D.filter(d=>S[d[0]]!=='now').length;
+ $('#count').textContent=`${c} of ${D.length} topics differ from today`;
+ for(const b of document.querySelectorAll('#presets .b'))b.setAttribute('aria-pressed',D.every(d=>PRE[b.textContent][d[0]]===S[d[0]]));
+}
+function thumbs(d){for(const o of d[3]){const e=$(`#t-${d[0]}-${o[0]}`);if(e)e.innerHTML=thumb(d[0],{...S,[d[0]]:o[0]})}}
+$('#presets').innerHTML=Object.keys(PRE).map(k=>`<button class="b">${k}</button>`).join('');
+$('#scenes').innerHTML=SCN.map(([k,l])=>`<button class="b" data-v="${k}">${l}</button>`).join('');
+$('#list').innerHTML=G.map(([g,ds])=>`<h2>${g}</h2>`+ds.map(d=>`<details class="d" name="topic" id="d-${d[0]}"><summary><b>${d[1]}</b><span></span></summary>${d[3].map(o=>`<label class="o"><div class="h"><input type="radio" id="r-${d[0]}-${o[0]}" name="${d[0]}" value="${o[0]}" ${S[d[0]]===o[0]?'checked':''}><div>${o[1]}${PRE.Suggested[d[0]]===o[0]?'<em>Suggested</em>':''}<p>${o[2]}</p></div></div><div class="thumb" id="t-${d[0]}-${o[0]}" inert></div></label>`).join('')}<textarea id="n-${d[0]}" rows="1" placeholder="Note, if you want something different" aria-label="Note about ${d[1]}">${esc(N[d[0]]||'')}</textarea></details>`).join('')).join('');
+for(const d of D)$(`#d-${d[0]}`).addEventListener('toggle',e=>{if(e.target.open){thumbs(d);cmp=false;play(d[2]);e.target.scrollIntoView({block:'start'})}});
+$('#list').addEventListener('change',e=>{if(e.target.type==='radio'){S[e.target.name]=e.target.value;cmp=false;save();labels();draw()}});
+$('#list').addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'){N[e.target.id.slice(2)]=e.target.value;save()}});
+$('#presets').onclick=e=>{const p=PRE[e.target.textContent];if(!p||e.target.tagName!=='BUTTON')return;Object.assign(S,p);for(const d of D){$(`#r-${d[0]}-${S[d[0]]}`).checked=true;if($(`#d-${d[0]}`).open)thumbs(d)}cmp=false;save();labels();draw()};
+$('#scenes').onclick=e=>{if(e.target.dataset.v)play(e.target.dataset.v)};
+$('#cmp').onclick=()=>{cmp=!cmp;draw()};
+$('#solo').onclick=()=>{solo=!solo;fit();draw()};
+const result=()=>['Build these pull request panel choices in herdr-app-backup (design/pr-options.html):','',...G.flatMap(([g,ds])=>[g,...ds.map(d=>`- ${d[0]}=${S[d[0]]} | ${d[1]}: ${nameOf(d)}${S[d[0]]==='now'?' (keep as it is)':''}${N[d[0]]?.trim()?`\n  Note: ${N[d[0]].trim().replace(/\n/g,' ')}`:''}`),''])].join('\n').trim();
+$('#finish').onclick=()=>{$('#out').value=result();$('#msg').textContent='Copy this and paste it into Claude Code.';$('#dlg').showModal()};
+$('#shut').onclick=()=>$('#dlg').close();
+$('#copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('#out').value);ok=true}catch{$('#out').select();ok=document.execCommand('copy')}$('#msg').textContent=ok?'Copied. Paste it into Claude Code.':'Could not copy. Select the text and press Ctrl+C.'};
+new ResizeObserver(fit).observe($('#fit'));
+labels();fit();play('list');
+}
+</script>
+</body>
+</html>

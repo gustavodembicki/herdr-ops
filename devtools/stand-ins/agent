@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Stand-in for the AI tools (claude, codex and devin are copies of this): canned answers for
+the silent summaries, a made-up screen for the rest. Nothing is sent anywhere.
+
+Run as "agent NAME APP" it plays the screen in screens/NAME.STATE and reports STATE to Herdr
+(OSC 7501), where STATE is what the file screens/NAME holds."""
+import json
+import os
+import re
+import sys
+import time
+
+HOME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+SCREENS = os.path.join(HOME, "screens")
+
+
+def read(path, default=""):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+    except OSError:
+        return default
+
+
+def play(name, app):
+    try:
+        import termios
+        mode = termios.tcgetattr(0)
+        mode[3] &= ~termios.ECHO
+        termios.tcsetattr(0, termios.TCSANOW, mode)
+    except Exception:
+        pass
+    last = None
+    while True:
+        state = read(os.path.join(SCREENS, name), "working").strip()
+        if state != last:
+            sys.stdout.write("\033[2J\033[H\033[?25l" + read(os.path.join(SCREENS, "%s.%s" % (name, state))))
+            sys.stdout.write("\033]7501;state=%s:app=%s\033\\" % (state, app))
+            sys.stdout.flush()
+            last = state
+        time.sleep(0.2)
+
+
+tool, args = os.path.basename(sys.argv[0]), sys.argv[1:]
+if tool == "agent":
+    play(*args[:2])
+if "-p" in args or args[:1] == ["exec"]:
+    prompt = sys.stdin.read()
+    time.sleep(1.5)
+    if "history entry" in prompt:
+        print(read(os.path.join(HOME, "session.json")))
+    else:
+        terminals = {tab: terminal for terminal, tab in re.findall(r'<data terminal="([^"]+)" tab="([^"]*)"', prompt)}
+        brief = json.loads(read(os.path.join(HOME, "brief.json")))
+        for item in brief["items"]:
+            item["go"] = terminals.get(item["go"], next(iter(terminals.values()), ""))
+        print(json.dumps(brief))
+    sys.exit()
+prompt = " ".join(args)
+play("rebase" if "Resolve the conflicts" in prompt else "validate" if "HUMAN" in prompt else "aireview", tool)

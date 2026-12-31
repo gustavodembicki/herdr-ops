@@ -1,0 +1,35 @@
+{
+  "features": {
+    "workspaces": true,
+    "statuses": true,
+    "tags": true,
+    "needsYouBar": true,
+    "newSpaceDialog": true,
+    "focus": true,
+    "briefings": false,
+    "contextTab": true,
+    "sessionSummaries": false,
+    "prPanel": true,
+    "prOwnership": true,
+    "spaceGuard": true,
+    "prRebaseAgent": false,
+    "prReviewAgent": false,
+    "prValidateAgent": false,
+    "tracker": false
+  },
+  "githubOrg": "",
+  "projectsDir": "~/projects",
+  "ai": {
+    "summaries": { "agent": "claude", "model": "haiku" },
+    "pullRequests": { "agent": "claude", "model": "", "unattended": false, "singleCommit": false }
+  },
+  "reviewBots": ["devin", "claude", "copilot", "codex", "coderabbit", "cursor", "gemini"],
+  "tracker": {
+    "name": "Monday",
+    "idPattern": "\\d{8,}",
+    "idPrefix": "m-",
+    "urlPattern": "monday\\.com/\\S*/pulses/(\\d{8,})",
+    "command": ["monday", "card", "show", "{id}", "--no-updates", "--no-description", "--json"],
+    "nameField": "name"
+  }
+}

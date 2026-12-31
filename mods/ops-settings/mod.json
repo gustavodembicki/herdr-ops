@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "Settings",
+  "overlay": { "kind": "dialog", "width": 560, "height": 640 },
+  "palette": [
+    { "title": "Operations settings", "command": "mod.open", "args": { "name": "ops-settings" }, "group": "Operations", "words": "features toggle config briefings pull requests tracker" }
+  ]
+}

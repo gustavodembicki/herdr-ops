@@ -1,0 +1,21 @@
+{
+  "layout:ops": {
+    "ctrl-shift-j": "focus.context",
+    "ctrl-shift-n": "mod.open:new-space",
+    "alt-shift-n": "space.new",
+    "ctrl-shift-pagedown": "ops-status.space-next",
+    "ctrl-shift-pageup": "ops-status.space-prev",
+    "alt-shift-pagedown": "ops-status.workspace-next",
+    "alt-shift-pageup": "ops-status.workspace-prev",
+    "alt-1": "ops-status.space-1",
+    "alt-2": "ops-status.space-2",
+    "alt-3": "ops-status.space-3",
+    "alt-4": "ops-status.space-4",
+    "alt-5": "ops-status.space-5",
+    "alt-6": "ops-status.space-6",
+    "alt-7": "ops-status.space-7",
+    "alt-8": "ops-status.space-8",
+    "alt-9": "ops-status.space-9",
+    "ctrl-shift-s": "mod.open:ops-settings"
+  }
+}

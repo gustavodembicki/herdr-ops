@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "title": "Focus",
+  "palette": [
+    {
+      "title": "Toggle space context",
+      "command": "focus.context",
+      "group": "Focus",
+      "words": "context next action monitored"
+    }
+  ]
+}
