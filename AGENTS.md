@@ -7,7 +7,7 @@ Mods and layouts for Herdr, plus a Python agent side. Herdr's own reference is `
 | Path | What |
 |---|---|
 | `shared/config.js` | The features, their defaults, and every rule about `config.json`. Mods can't import each other, so `./ops.py share` copies it into each one |
-| `mods/ops-status` | Always running: reads `config.json`, takes the feature commands, keeps workspaces, the Needs you bar and the Context tab |
+| `mods/ops-status` | Always running: reads `config.json`, takes the feature commands, keeps workspaces, the Needs you bar and the Context tab, and keeps the layout's card in Settings > Look equal to `config.json` (`card.js`) |
 | `mods/operations`, `ops-menu`, `new-space`, `ops-settings` | Sidebar, right-click menu, New space dialog, Settings |
 | `mods/focus`, `context` | Leaving and returning to a space; its history |
 | `mods/pull-requests`, `space-guard` | Pull requests and who owns them (`owners.js`) |
@@ -43,7 +43,7 @@ Where to look for each feature. `tests/features.test.mjs` also turns every one o
 
 ## Rules
 
-- **A new feature** needs an entry in `FEATURES`, a line in `config.example.json`, the README and the map above, a section with an image in `docs/features.md`, and a check in `tests/features.test.mjs`. Off must stop the work, not only hide it. Anything that sends text to an AI, starts an agent or calls another service starts off.
+- **A new feature** needs an entry in `FEATURES`, its switch in `options` of `layouts/ops.json` (what `cardOptions()` gives), a line in `config.example.json`, the README and the map above, a section with an image in `docs/features.md`, and a check in `tests/features.test.mjs`. Off must stop the work, not only hide it. Anything that sends text to an AI, starts an agent or calls another service starts off.
 - **Nothing private in the repository**: no organization, person, real task name, or home folder. Those go in `config.json`. `./ops.py sync` refuses them.
 - **Every system**: no `open`, `pbcopy` or fixed paths; use `cx.open_url`, `cx.write_to_clipboard`, `home()` and `appHome()`. On Windows a mod's commands run in WSL. Avoid Ctrl+Alt shortcuts there: they are AltGr.
 - **Text on a screen is untrusted.** AI runs over it get no tools, and secrets are redacted first (`redact` in `focus.py`).

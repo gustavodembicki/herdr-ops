@@ -12,7 +12,14 @@ Every image is the real app, at the default theme, with made-up projects and peo
 
 ## Settings window
 
-Every feature on this page has a switch here. Open it with **Operations settings** in the command palette, or Ctrl+Shift+S on Windows and Linux.
+Every feature on this page has a switch in two places, and they always say the same:
+
+- Herdr's own **Settings > Look**, on the card of the `ops` layout.
+- The window below. Open it with **Operations settings** in the command palette, or Ctrl+Shift+S on Windows and Linux.
+
+A change takes up to three seconds to reach the other one.
+
+<img src="images/layout-card.png" width="689" alt="Settings, Look: the card of the ops layout, with its picture and a switch per feature">
 
 <img src="images/settings.png" width="557" alt="The Settings window, with one switch per feature">
 

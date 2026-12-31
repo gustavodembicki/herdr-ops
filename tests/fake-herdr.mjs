@@ -4,7 +4,7 @@ import { registerHooks } from "node:module";
 
 export const world = {};
 export function reset(over = {}) {
-  Object.assign(world, { shared: {}, ran: [], execs: [], overlays: [], files: {}, timers: [], props: null, spaces: [], panes: [], agents: [], layout: null }, over);
+  Object.assign(world, { shared: {}, ran: [], execs: [], overlays: [], files: {}, timers: [], props: null, spaces: [], panes: [], agents: [], layout: null, options: {} }, over);
 }
 reset();
 globalThis.fakeHerdr = world;
@@ -42,13 +42,13 @@ const herdr = `
   const w = globalThis.fakeHerdr;
   export const shared = (k) => w.shared[k], setShared = (k, v) => { w.shared[k] = v; };
   export const spaces = () => w.spaces, panes = () => w.panes, agents = () => w.agents, terminals = () => [], machines = () => [{ layout: "ready" }];
-  export const props = () => w.props, layout = () => w.layout, keys = () => [], settings = () => ({ zoom: 1 }), focused = () => null;
+  export const props = () => w.props, layout = () => w.layout, layoutOptions = () => w.options, keys = () => [], settings = () => ({ zoom: 1 }), focused = () => null;
   export const theme = () => new Proxy({}, { get: (_t, k) => String(k) }), window = () => ({ visible: true, active: true });
   export const run = (name, args) => { w.ran.push([name, args]); };
   export const exec = async (cmd, args) => { w.execs.push([cmd, args]); return w.exec?.(cmd, args) ?? { code: 0, stdout: "{}", stderr: "" }; };
   export const openOverlay = (o) => { w.overlays.push(o); return "o1"; }, closeOverlay = () => { w.closed = true; };
   export const home = () => w.home ?? "/home/me", appHome = () => "/app", checking = () => false;
-  export const readTextFile = async (p) => w.files[p] ?? null, writeTextFile = async (p, t) => { w.files[p] = t; };
+  export const readTextFile = async (p) => w.files[p] ?? null, writeTextFile = async (p, t, expected) => { if ((w.files[p] ?? null) !== expected) throw new Error("stale"); w.files[p] = t; };
   export const nextCommand = () => new Promise((r) => { w.command = r; });
   export const setBadge = () => {}, setAgentOrder = () => {}, notify = (n) => { (w.notes ??= []).push(n); }, pickFolder = async () => null;
 `;

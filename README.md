@@ -16,7 +16,7 @@ git clone <this repository> herdr-ops && cd herdr-ops
 ./ops.py install             # asks first, and keeps a copy of what it replaces
 ```
 
-In Herdr, pick the `ops` layout, then open **Operations settings** from the command palette. `./ops.py restore` undoes the last install and keeps your `config.json`.
+In Herdr, open **Settings > Look** and pick the `ops` layout: its card has a switch for every feature. `./ops.py restore` undoes the last install and keeps your `config.json`.
 
 | | App | Tests | Tried in the live app |
 |---|---|---|---|
@@ -25,7 +25,7 @@ In Herdr, pick the `ops` layout, then open **Operations settings** from the comm
 
 ## Features
 
-Switch them in the Settings window, in `config.json`, or with a command: `herdr-app do ops-status.<name>-on`, `-off` or `-toggle`, with the name in dashes (`ops-status.pr-panel-off`). Commands also work as shortcuts in `keys.json`.
+Switch them in **Settings > Look**, in the **Operations settings** window, in `config.json`, or with a command: `herdr-app do ops-status.<name>-on`, `-off` or `-toggle`, with the name in dashes (`ops-status.pr-panel-off`). Commands also work as shortcuts in `keys.json`.
 
 Click a name to see what it looks like.
 

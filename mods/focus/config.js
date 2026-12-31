@@ -21,7 +21,7 @@ export const FEATURES = [
   { id: "spaceGuard", group: "Pull requests", on: true, needs: "prOwnership", name: "Close guard", hint: "Asks before closing a space with open pull requests" },
   { id: "prRebaseAgent", group: "Pull request agents", on: false, needs: "prPanel", name: "Rebase agent", hint: "Rebases and force-pushes the branch" },
   { id: "prReviewAgent", group: "Pull request agents", on: false, needs: "prPanel", name: "AI review agent", hint: "Fixes and answers AI reviews; can force-push" },
-  { id: "prValidateAgent", group: "Pull request agents", on: false, needs: "prPanel", name: "Human review agent", hint: "Judges people's comments, then asks you" },
+  { id: "prValidateAgent", group: "Pull request agents", on: false, needs: "prPanel", name: "Human review agent", hint: "Judges people's comments, then asks you; can push" },
   { id: "tracker", group: "Connectors", on: false, name: "Task tracker", hint: "Links spaces to the cards of your tracker" },
 ];
 

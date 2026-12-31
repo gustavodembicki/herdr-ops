@@ -12,12 +12,14 @@
 // back when closed. Once a minute it has focus.py write the session summaries that are due.
 // It publishes config.json (shared "ops.config") and takes the feature commands:
 // "ops-status.<feature>-on", "-off" and "-toggle", as in "ops-status.briefings-off".
+// The same switches are on the layout's card in Settings > Look (card.js).
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, agents, terminals, panes, theme, run, exec, window, keys, checking, setBadge, setAgentOrder, setShared, machines, layout, props, nextCommand, shared, home, readTextFile, writeTextFile, appHome, notify } from "herdr";
+import { spaces, agents, terminals, panes, theme, run, exec, window, keys, checking, setBadge, setAgentOrder, setShared, machines, layout, layoutOptions, props, nextCommand, shared, home, readTextFile, writeTextFile, appHome, notify } from "herdr";
 import { readConfig, featureCommand, loadConfig, saveFeature } from "./config.js";
 import { AttentionBar, attention, waiting } from "./bar.js";
+import { syncCard } from "./card.js";
 import { track } from "./attention.js";
 import { sync } from "./workspaces.js";
 import { repairs, removable } from "./context-tab.js";
@@ -25,7 +27,7 @@ import { WorkspaceMenu, WorkspaceDialog, workspaces, save, command } from "./spa
 
 const config = () => readConfig(shared("ops.config"));
 const on = (id) => config().features[id];
-const io = { readTextFile, writeTextFile, appHome, shared, setShared };
+const io = { readTextFile, writeTextFile, appHome, shared, setShared, layoutOptions };
 const find = (node, id) => (node?.id === id ? node : (node?.children ?? []).reduce((hit, c) => hit ?? find(c, id), null));
 const base = (path) => path.replace(/\/+$/, "").split("/").pop();
 // A repo's name from its git folder: the folder holding .git, a bare repo's own
@@ -68,8 +70,16 @@ export default class OpsStatus extends View {
     } });
   }
 
-  // config.json, edited by hand or by the Settings window. A problem is said once.
-  async reload() { this.tell(await loadConfig(io)); }
+  // config.json, edited by hand, by the Settings window or on the layout's card. A problem is said once.
+  async reload() {
+    if (this.reloading) return;
+    this.reloading = true;
+    try {
+      let problem = await loadConfig(io);
+      if (!problem) ({ last: this.card, problem } = await syncCard(io, this.card ?? null));
+      this.tell(problem);
+    } finally { this.reloading = false; }
+  }
   tell(problem) {
     if (problem && problem !== this.told) notify({ title: "Settings", body: problem, level: "warning" });
     this.told = problem;
