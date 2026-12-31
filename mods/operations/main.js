@@ -13,8 +13,10 @@ import { v_flex, h_flex, ScrollHandle, InputState, Input } from "gpui-base";
 import { spaces, agents, terminals, panes, run, openOverlay, theme, shared, setShared, window, layout, checking, nextCommand, props } from "herdr";
 import { StatusesDialog } from "./statuses.js";
 import { AliasDialog } from "./alias.js";
+import { TagsDialog } from "./tags-dialog.js";
+import { tagList, tagOf, buttons, iconOf } from "./tags.js";
 import { readConfig } from "./config.js";
-import { TAGS, tagOf, statusList, colorOf, uiState, buildGroups, order, collapseAll, collapseKeepCritical, toggle, isFolded } from "./groups.js";
+import { statusList, colorOf, uiState, buildGroups, order, collapseAll, collapseKeepCritical, toggle, isFolded } from "./groups.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -80,6 +82,7 @@ const kidStatus = (k, listed) => {
 // action and its last exit.
 const config = () => readConfig(shared("ops.config"));
 const on = (id) => config().features[id];
+const tagsNow = () => tagList(shared("ops.tags"));
 const statuses = () => (on("statuses") ? statusList(shared("ops.statuses")) : []);
 // Grouping by something that is turned off falls back to sections.
 const ui = () => {
@@ -113,6 +116,7 @@ const folder = (cwd) => (cwd ? cwd.replace(/\/+$/, "").split("/").pop() || "/" :
 export default class Operations extends View {
   init(_props, cx) {
     if (props()?.view === "statuses") { this.dialog = new StatusesDialog(cx); return; }
+    if (props()?.view === "tags") { this.dialog = new TagsDialog(cx, on("sessionSummaries")); return; }
     if (props()?.view === "alias") {
       const id = props().id;
       this.dialog = new AliasDialog(cx, records()[id]?.alias ?? "", (alias) => setFocus(id, { alias }));
@@ -127,7 +131,7 @@ export default class Operations extends View {
     this.filter.on("change", (_e, cx) => { this.query = this.filter.value(); cx.notify(); });
     // The durations on the second lines.
     cx.timer.every(30000, (cx) => { if (window()?.visible) cx.notify(); });
-    // Mod commands, also for keys.json: operations.collapse-all, .expand-all, .collapse-critical, .bar, .group-(tag|section|criticality|none), .sort-(desc|asc), .statuses.
+    // Mod commands, also for keys.json: operations.collapse-all, .expand-all, .collapse-critical, .bar, .group-(tag|section|criticality|none), .sort-(desc|asc), .statuses, .tags.
     if (!checking()) cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand());
@@ -147,6 +151,7 @@ export default class Operations extends View {
     else if (name.startsWith("group-")) setUi({ group: name.slice(6) });
     else if (name.startsWith("sort-")) setUi({ sort: name.slice(5) });
     else if (name === "statuses" && on("statuses")) openOverlay({ mod: "operations", kind: "dialog", width: 460, height: 560, props: { view: "statuses" } });
+    else if (name === "tags" && on("tags")) openOverlay({ mod: "operations", kind: "dialog", width: 620, height: 560, props: { view: "tags" } });
   }
 
   // What grouping needs to know about the spaces: statuses, each one's status id, monitoring, pins.
@@ -169,7 +174,7 @@ export default class Operations extends View {
   // The groups of `shown` (all spaces, or the ones the filter keeps); `sp` is every space, in model order.
   layoutOf(sp, shown) {
     const f = this.facts(sp);
-    const groups = buildGroups({ spaces: shown, prio: f.prio, monitored: f.monitored, pinned: f.pinned, statuses: f.st, tags: f.tags, ui: ui() });
+    const groups = buildGroups({ spaces: shown, prio: f.prio, monitored: f.monitored, pinned: f.pinned, statuses: f.st, tags: f.tags, tagList: tagsNow(), ui: ui() });
     // With Focus off nothing is monitored, so "Unmonitored" would say nothing.
     return on("focus") ? groups : groups.map((g) => (g.id === "sec:unmonitored" ? { ...g, name: "Spaces" } : g));
   }
@@ -219,8 +224,10 @@ export default class Operations extends View {
 
   menu(s) {
     // The items ops-menu leaves out when their feature is off.
-    const out = (on("workspaces") ? 0 : 1) + (on("tracker") ? 0 : 1) + (on("tags") ? 0 : TAGS.length) + (on("statuses") ? 0 : 2) + (on("sessionSummaries") ? 0 : 1) + (on("focus") ? 0 : 1);
-    openOverlay({ mod: "ops-menu", kind: "popup", width: 200, height: 500 + 31 * (statuses().length + TAGS.length - out), props: { tab: "space", target: { id: s.id } } });
+    const tags = tagsNow(), its = tagOf(tags, records()[s.id]?.tag), short = buttons(tags);
+    const rows = on("tags") ? short.length + 1 + (its.id && !short.includes(its) ? 1 : 0) : 0;
+    const out = (on("workspaces") ? 0 : 1) + (on("tracker") ? 0 : 1) + (on("statuses") ? 0 : 2) + (on("sessionSummaries") ? 0 : 1) + (on("focus") ? 0 : 1);
+    openOverlay({ mod: "ops-menu", kind: "popup", width: 200, height: 500 + 31 * (statuses().length + rows - out), props: { tab: "space", target: { id: s.id } } });
   }
 
   // "3 terminals · 2 agents": a zero part is left out, and null when both are.
@@ -298,7 +305,7 @@ export default class Operations extends View {
     const when = lead ? this.changed[lead.address]?.at : null;
     const rec = recs[s.id];
     const label = ctx.st.find((x) => x.id === rec?.prio) ?? null;
-    const tag = tagOf(rec?.tag);
+    const tag = tagOf(ctx.tags, rec?.tag);
     const brief = briefed[s.id];
     const fresh = on("briefings") && Boolean(brief?.headline) && brief.seen === false;
     const sub = word && !here
@@ -314,7 +321,7 @@ export default class Operations extends View {
       .when(Boolean(label), (el) => el.child(div().absolute().left(2).top(7).w(3).h(14).rounded(2).bg(colorOf(t, label?.color ?? "muted"))))
       .child(h_flex().h(28).gap(8).items_center()
         .child(this.mark(info.status, t))
-        .when(!grouped && on("tags") && tag.id !== "", (el) => el.child(svg(`mods/operations/tag-${tag.id}.svg`).size(13).flex_none().text_color(t.muted)))
+        .when(!grouped && on("tags") && tag.id !== "", (el) => el.child(svg(iconOf(tag)).size(13).flex_none().text_color(t.muted)))
         .child(div().flex_1().min_w(0).truncate().font_medium().text_color(t.foreground).child(nameOf(s, rec)))
         .when(fresh, (el) => el.child(div().id(`op-brief-${s.id}`).size(6).flex_none().rounded(3).bg(t.accent).tooltip(brief.kind === "update" ? "Brief updated" : "Brief ready")))
         .when(Boolean(s.machine), (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(s.machine)))
@@ -403,7 +410,7 @@ export default class Operations extends View {
 
     const recs = records();
     const st = statuses();
-    const ctx = { t, now, ps, all, listed, recs, briefed: briefs(), st };
+    const ctx = { t, now, ps, all, listed, recs, briefed: briefs(), st, tags: tagsNow() };
     const storedPins = shared("space.pinned");
     const pins = Array.isArray(storedPins) ? storedPins : [];
     const live = pins.filter((id) => ids.has(id));
@@ -414,7 +421,7 @@ export default class Operations extends View {
     const byId = new Map(sp.map((s) => [s.id, s]));
     this.arrange(sp, order(full).map((id) => byId.get(id)), cx);
     const q = u.bar ? this.query.trim().toLowerCase() : "";
-    const matches = (s) => [s.name, recs[s.id]?.alias, on("tags") ? tagOf(recs[s.id]?.tag).name : null, this.where(s, ps)].filter(Boolean).join(" ").toLowerCase().includes(q);
+    const matches = (s) => [s.name, recs[s.id]?.alias, on("tags") ? tagOf(ctx.tags, recs[s.id]?.tag).name : null, this.where(s, ps)].filter(Boolean).join(" ").toLowerCase().includes(q);
     const w = workspace();
     const groups = this.layoutOf(sp, sp.filter((s) => w.has(s.id) && (collapsed || !q || matches(s))));
     const folded = (g) => !collapsed && isFolded(u.collapsed, g);
@@ -432,7 +439,7 @@ export default class Operations extends View {
     const label = (g) => h_flex().id(`op-g-${g.id}`).h(24).flex_none().px(8).gap(6).items_center().rounded(6).cursor_pointer()
       .text_size(11.5).text_color(t.dim).hover((x) => x.bg(t.hover).text_color(t.muted))
       .on_click((e) => setUi({ collapsed: e.modifiers?.alt ? collapseAll(full, !u.collapsed[g.id]) : toggle(u.collapsed, g.id) }))
-      .when(g.tag !== undefined, (el) => el.child(svg(`mods/operations/tag-${g.tag || "none"}.svg`).size(12).flex_none()))
+      .when(g.tag !== undefined, (el) => el.child(svg(iconOf(g.tag)).size(12).flex_none()))
       .when(Boolean(g.color), (el) => el.child(dot(colorOf(t, g.color))))
       .child(div().flex_1().min_w(0).truncate().child(g.name))
       .when(folded(g), (el) => el.child(h_flex().gap(3).flex_none().children(g.spaces.slice(0, 6).map((s) => dot(markOf(s))))))

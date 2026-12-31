@@ -96,12 +96,13 @@ class OpsTest(unittest.TestCase):
         config = {"githubOrg": "Acme-Corp"}
         self.assertEqual(ops.leaks([("a", "org:acme-corp"), ("b", "see /Users/someone/x"), ("c", "~/fine acme")], config), [("a", "the organization"), ("b", "a home folder")])
 
-    def test_every_mod_has_the_same_config_rules(self):
-        source = (REPO / "shared/config.js").read_bytes()
-        users = {p.parent.name for p in (REPO / "mods").glob("*/*.js") if './config.js"' in p.read_text(encoding="utf-8")}
-        self.assertTrue(users)
-        for mod in users:
-            self.assertEqual((REPO / "mods" / mod / "config.js").read_bytes(), source, "run ./ops.py share (%s)" % mod)
+    def test_every_mod_has_the_same_shared_rules(self):
+        for name in ("config.js", "tags.js"):
+            source = (REPO / "shared" / name).read_bytes()
+            users = {p.parent.name for p in (REPO / "mods").glob("*/*.js") if './%s"' % name in p.read_text(encoding="utf-8")}
+            self.assertTrue(users)
+            for mod in users:
+                self.assertEqual((REPO / "mods" / mod / name).read_bytes(), source, "run ./ops.py share (%s)" % mod)
 
     def test_nothing_in_the_repository_names_a_home_folder(self):
         listed = subprocess.run(["git", "ls-files"], cwd=REPO, capture_output=True, text=True).stdout.split()

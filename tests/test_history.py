@@ -58,6 +58,15 @@ class Base(unittest.TestCase):
 
 
 class HistoryTest(Base):
+    def test_a_tag_whose_history_is_off_is_not_summarized(self):
+        self.talk("one", [("go", "ok")])
+        self.start("A", "one", "t1")
+        self.assertEqual(self.h.due(), [("A", "one")])
+        self.h.tags = lambda: {"bug"}
+        self.assertEqual(self.h.due(), [])
+        self.records["A"]["tag"] = "bug"
+        self.assertEqual(self.h.due(), [("A", "one")])
+
     def test_simultaneous_sessions_stay_in_their_own_space(self):
         self.talk("one", [("fix the web rule", "done web")])
         self.talk("two", [("sync the fx rates", "done fx")])
@@ -99,6 +108,13 @@ class HistoryTest(Base):
         self.assertFalse(fh.history_on({"tag": "review"}))
         self.assertFalse(fh.history_on({}))
         self.assertTrue(fh.history_on({"tag": "review", "hist": True}))
+        # The person's own tags: only the ones whose switch is on.
+        saved = [{"id": "bug", "history": True}, {"id": "card", "history": False}, "x", {"id": 3, "history": True}]
+        self.assertEqual(fh.history_tags(saved), {"bug"})
+        self.assertEqual(fh.history_tags(None), {"card", "poc"})
+        self.assertTrue(fh.history_on({"tag": "bug"}, {"bug"}))
+        self.assertFalse(fh.history_on({"tag": "card"}, {"bug"}))
+        self.assertTrue(fh.history_on({"tag": "card", "hist": True}, {"bug"}))
         self.talk("one", [("go", "ok")])
         self.start("A", "one", "t1")
         self.h.run("A", "one")

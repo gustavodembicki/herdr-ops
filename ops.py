@@ -8,7 +8,7 @@
   ./ops.py sync                          copy what changed in Herdr back into this repository;
                                          refuses names from config.json and home folders
   ./ops.py hooks claude|devin            print the hooks to add to that tool
-  ./ops.py share                         copy shared/config.js into every mod
+  ./ops.py share                         copy shared/*.js into the mods that use them
 
 config.json (your switches and private values) is made once from config.example.json
 and never copied back. HERDR_APP_HOME picks another Herdr folder.
@@ -280,9 +280,9 @@ def sync(place):
 
 
 def share():
-    source = (REPO / "shared/config.js").read_bytes()
-    for target in sorted((REPO / "mods").glob("*/config.js")):
-        write(target, source)
+    for source in sorted((REPO / "shared").glob("*.js")):
+        for target in sorted((REPO / "mods").glob("*/" + source.name)):
+            write(target, source.read_bytes())
     return 0
 
 

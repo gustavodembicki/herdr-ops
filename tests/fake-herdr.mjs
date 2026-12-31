@@ -64,7 +64,7 @@ registerHooks({
   },
 });
 
-export const cx = { notify() {}, spawn: (f) => f(cx), stop_propagation() {}, focus_handle: () => ({ focus() {} }), write_to_clipboard(t) { world.copied = t; }, open_url(u) { world.opened = u; },
+export const cx = { notify() {}, spawn: (f) => f(cx), stop_propagation() {}, focus_handle: () => ({ focus() {} }), bind_keys: (list) => list.length, write_to_clipboard(t) { world.copied = t; }, open_url(u) { world.opened = u; },
   timer: { every: (ms, f) => { world.timers.push([ms, f]); return { cancel() {} }; }, after: () => ({ cancel() {} }) } };
 export const settle = async () => { for (let i = 0; i < 20; i += 1) await new Promise((r) => setImmediate(r)); };
 export async function tick(ms) { for (const [every, f] of world.timers) if (every === ms) f(cx); await settle(); }

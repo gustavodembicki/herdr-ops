@@ -7,6 +7,7 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { run, props, closeOverlay, openOverlay, theme, keys, terminals, spaces, panes, exec, shared, setShared } from "herdr";
 import { readConfig } from "./config.js";
+import { tagList, tagOf, buttons, iconOf, historyOn } from "./tags.js";
 
 const config = () => readConfig(shared("ops.config"));
 const on = (id) => config().features[id];
@@ -52,14 +53,6 @@ const statuses = () => {
   return raw.filter((s) => typeof s?.id === "string" && s.id && typeof s.name === "string" && s.name.trim() && !seen.has(s.id) && seen.add(s.id))
     .map((s) => ({ id: s.id, name: s.name.trim(), color: typeof s.color === "string" && s.color ? s.color : "muted" }));
 };
-// What kind of work a space is (focus.spaces[].tag). Same list as operations/groups.js.
-const TAGS = [
-  { id: "card", name: "Card" },
-  { id: "review", name: "Review" },
-  { id: "env", name: "Local environment" },
-  { id: "poc", name: "PoC" },
-  { id: "", name: "No tag" },
-];
 const prioColor = (t, color) => (/^#[0-9a-f]{6}$/i.test(color) ? color : (t[color] ?? t.muted));
 const focusRecords = () => {
   const v = shared("focus.spaces");
@@ -73,14 +66,14 @@ function focusItems(id) {
   const rec = focusRecords()[id], watched = Boolean(rec?.monitored), tracker = config().tracker.name;
   const list = statuses();
   const current = list.some((s) => s.id === rec?.prio) ? rec.prio : "";
-  const tag = TAGS.some((x) => x.id === rec?.tag) ? rec.tag : "";
-  // Same defaults as mods/context: Card and PoC start with their history on.
-  const past = typeof rec?.hist === "boolean" ? rec.hist : tag === "card" || tag === "poc";
+  // The tags with a button, the one it has, and the list for the rest.
+  const tags = tagList(shared("ops.tags")), tag = tagOf(tags, rec?.tag), short = buttons(tags);
+  const past = historyOn(tags, rec);
   return [
     ["Short name\u2026", "focus.alias", { id }],
     ...(on("workspaces") ? [["Move to workspace\u2026", "ops.move", { id }]] : []),
     ...(on("tracker") ? [[rec?.card || shared("pr.own")?.cards?.[id] ? `${tracker} card\u2026` : `Link ${tracker} card\u2026`, "ops.card", { id }]] : []),
-    ...(on("tags") ? TAGS.map((x) => [`Tag: ${x.name}`, "focus.tag", { id, tag: x.id, on: tag === x.id }]) : []),
+    ...(on("tags") ? [...[...short, ...(tag.id && !short.includes(tag) ? [tag] : [])].map((x) => [`Tag: ${x.name}`, "focus.tag", { id, tag: x.id, icon: x.icon, on: tag === x }]), ["Choose tag\u2026", "ops.tag", { id }]] : []),
     ...(on("statuses") ? [
       ...[...list, { id: "", name: "No label", color: "muted" }].map((s) => [`Priority: ${s.name}`, "focus.prio", { id, prio: s.id, color: s.color, on: current === s.id }]),
       ["Edit statuses\u2026", "ops.statuses", {}],
@@ -159,7 +152,7 @@ function items(p, git) {
 }
 
 function menuIcon(command, args) {
-  if (command === "focus.tag") return `mods/operations/tag-${args.tag || "none"}.svg`;
+  if (command === "focus.tag" || command === "ops.tag") return iconOf({ icon: args.icon ?? "tag" });
   const name = command === "focus.alias" ? "square-pen" : command === "focus.history" ? "file-text" : command === "ops.move" ? "layers" : command === "ops.card" ? "circle-check" : command === "mod.open" ? "plus" : command.endsWith(".close") ? "x" : command.endsWith(".rename") ? "square-pen" : command.endsWith(".new") ? "plus" : command === "ops.pin" ? (args?.pin === false ? "pin-off" : "pin") : command === "focus.monitor" ? "clock" : command === "ops.statuses" || command === "ops.settings" ? "settings" : command.startsWith("operations.") ? "chevron-down" : command === "worktree" ? "git-branch" : command === "app.help" ? "terminal" : command === "app.theme" ? "settings" : command === "pane.split" ? (args?.direction === "down" ? "panel-bottom" : "panel-right") : command === "pane.zoom" ? "square" : "terminal";
   return `mods/workspace-chrome/${name}.svg`;
 }
@@ -197,6 +190,7 @@ export default class Menu extends View {
     else if (it[1] === "ops.statuses") openOverlay({ mod: "operations", kind: "dialog", width: 460, height: 560, props: { view: "statuses" } });
     else if (it[1] === "ops.settings") openOverlay({ mod: "ops-settings", kind: "dialog", width: 560, height: 640 });
     else if (it[1] === "ops.card") openOverlay({ mod: "new-space", kind: "dialog", width: 520, props: { link: it[2].id } });
+    else if (it[1] === "ops.tag") openOverlay({ mod: "new-space", kind: "popup", width: 250, height: 450, props: { tag: it[2].id } });
     else if (it[1] === "ops.move") {
       const list = shared("ops.workspaces")?.list;
       openOverlay({ mod: "ops-status", kind: "popup", width: 230, height: 37 + 31 * (Array.isArray(list) ? list.length : 1), props: { view: "move", space: it[2].id } });
