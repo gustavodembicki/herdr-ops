@@ -524,7 +524,7 @@ $('#presets').onclick=e=>{const p=PRE[e.target.textContent];if(!p||e.target.tagN
 $('#scenes').onclick=e=>{if(e.target.dataset.v)play(e.target.dataset.v)};
 $('#cmp').onclick=()=>{cmp=!cmp;draw()};
 $('#solo').onclick=()=>{solo=!solo;fit();draw()};
-const result=()=>['Build these pull request panel choices in herdr-app-backup (design/pr-options.html):','',...G.flatMap(([g,ds])=>[g,...ds.map(d=>`- ${d[0]}=${S[d[0]]} | ${d[1]}: ${nameOf(d)}${S[d[0]]==='now'?' (keep as it is)':''}${N[d[0]]?.trim()?`\n  Note: ${N[d[0]].trim().replace(/\n/g,' ')}`:''}`),''])].join('\n').trim();
+const result=()=>['Build these pull request panel choices in herdr-ops (design/pr-options.html):','',...G.flatMap(([g,ds])=>[g,...ds.map(d=>`- ${d[0]}=${S[d[0]]} | ${d[1]}: ${nameOf(d)}${S[d[0]]==='now'?' (keep as it is)':''}${N[d[0]]?.trim()?`\n  Note: ${N[d[0]].trim().replace(/\n/g,' ')}`:''}`),''])].join('\n').trim();
 $('#finish').onclick=()=>{$('#out').value=result();$('#msg').textContent='Copy this and paste it into Claude Code.';$('#dlg').showModal()};
 $('#shut').onclick=()=>$('#dlg').close();
 $('#copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('#out').value);ok=true}catch{$('#out').select();ok=document.execCommand('copy')}$('#msg').textContent=ok?'Copied. Paste it into Claude Code.':'Could not copy. Select the text and press Ctrl+C.'};
