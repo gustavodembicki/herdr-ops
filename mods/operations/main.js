@@ -4,7 +4,7 @@
 // Pinned, Monitored and Unmonitored (or one per tag), each from the most to the least critical
 // status (statuses are the person's: shared "ops.statuses"). The Groups button opens a bar
 // to group by section or criticality and to sort; the Collapse button and every
-// group label fold groups (shared "ops.ui"), and the space you are in stays in sight.
+// group label fold groups (shared "ops.ui"), and a folded group is highlighted while you are in it.
 // The pure part is groups.js. The model
 // is moved to follow the list (space.move); agent status never reorders it. Only the
 // active workspace's spaces are listed; ops-status keeps the workspaces.
@@ -17,7 +17,7 @@ import { AliasDialog } from "./alias.js";
 import { TagsDialog } from "./tags-dialog.js";
 import { tagList, tagOf, buttons, iconOf } from "./tags.js";
 import { readConfig } from "./config.js";
-import { statusList, colorOf, uiState, buildGroups, order, collapseAll, collapseKeepCritical, toggle, isFolded, inSight, withoutFocus } from "./groups.js";
+import { statusList, colorOf, uiState, buildGroups, order, collapseAll, collapseKeepCritical, toggle, isFolded, withoutFocus } from "./groups.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -425,32 +425,40 @@ export default class Operations extends View {
     const w = workspace();
     const groups = this.layoutOf(sp, sp.filter((s) => w.has(s.id) && (collapsed || !q || matches(s))));
     const folded = (g) => isFolded(u.collapsed, g);
-    const rowOf = new Map();
     const build = (s, g) => {
       const info = this.info(s, list, all, listed, ps);
-      const row = collapsed ? this.tile(s, info, t) : this.row(s, info, ctx, g.tag !== undefined);
-      rowOf.set(s.id, row);
-      return row;
+      return collapsed ? this.tile(s, info, t) : this.row(s, info, ctx, g.tag !== undefined);
     };
     // A group's label: a chevron, its name and how many spaces it holds; folded, the status of each space as a dot.
     // Click folds it, Option-click folds or unfolds every group like it.
     const dot = (c) => div().size(5).flex_none().rounded(3).bg(c);
     const markOf = (s) => { const x = st.find((v) => v.id === recs[s.id]?.prio); return x ? colorOf(t, x.color) : (t.idle ?? t.dim); };
+    // Folded with the space you are in: the row stands for it.
+    const holds = (g) => folded(g) && g.spaces.some((s) => s.active);
     const label = (g) => h_flex().id(`op-g-${g.id}`).h(24).flex_none().px(8).gap(6).items_center().rounded(6).cursor_pointer()
-      .text_size(11.5).text_color(t.dim).hover((x) => x.bg(t.hover).text_color(t.muted))
+      .text_size(12.5).font_semibold().text_color(t.foreground).when(holds(g), (el) => el.bg(t.raised)).hover((x) => x.bg(t.hover))
       .on_click((e) => setUi({ collapsed: e.modifiers?.alt ? collapseAll(full, !u.collapsed[g.id]) : toggle(u.collapsed, g.id) }))
       .child(svg(`mods/workspace-chrome/chevron-${folded(g) ? "right" : "down"}.svg`).size(10).flex_none())
       .when(g.tag !== undefined, (el) => el.child(svg(iconOf(g.tag)).size(12).flex_none()))
       .when(Boolean(g.color), (el) => el.child(dot(colorOf(t, g.color))))
       .child(div().flex_1().min_w(0).truncate().child(g.name))
       .when(folded(g), (el) => el.child(h_flex().gap(3).flex_none().children(g.spaces.slice(0, 6).map((s) => dot(markOf(s))))))
-      .child(div().flex_none().text_size(10.5).child(String(g.spaces.length)));
+      .child(div().flex_none().text_size(10.5).font_normal().text_color(t.dim).child(String(g.spaces.length)));
+    // A space under its group's row, moved right. Each one draws its piece of the line on the side; they touch
+    // because the space between rows is inside them, not a gap of the list.
+    const under = (row) => div().flex_none().ml(12).pl(8).pt(2).border_l(1).border_color(t.dim + "70").child(row);
+    const alone = (row) => div().flex_none().pt(2).child(row);
+    const rowOf = new Map();
+    const put = (s, row) => { if (s) rowOf.set(s.id, row); return row; };
     // A line between groups; in the rail it is all that tells them apart.
-    const rows = groups.flatMap((g, i) => [
-      ...(i > 0 ? [div().mx(8).my(collapsed ? 4 : 3).h(1).flex_none().bg(t.border)] : []),
-      ...(collapsed || u.group === "none" || g.bare ? [] : [label(g)]),
-      ...(collapsed ? g.spaces : inSight(u.collapsed, g)).map((s) => build(s, g)),
-    ]);
+    const rows = groups.flatMap((g, i) => {
+      const line = i > 0 ? [div().mx(8).my(collapsed ? 4 : 5).h(1).flex_none().bg(t.border)] : [];
+      if (collapsed) return [...line, ...g.spaces.map((s) => put(s, build(s, g)))];
+      if (u.group === "none" || g.bare) return [...line, ...g.spaces.map((s) => put(s, alone(build(s, g))))];
+      const head = label(g);
+      if (folded(g)) return [...line, put(g.spaces.find((s) => s.active), head)];
+      return [...line, head, ...g.spaces.map((s) => put(s, under(build(s, g))))];
+    });
     const count = groups.reduce((n, g) => n + g.spaces.length, 0);
     if (!groups.length && q) rows.push(div().px(8).py(6).text_size(11.5).text_color(t.dim).child("No spaces match"));
     else if (!groups.length && !collapsed) rows.push(v_flex().px(8).py(6).gap(8).items_start().text_size(11.5).text_color(t.dim).child("No spaces in this workspace yet.")
@@ -474,7 +482,7 @@ export default class Operations extends View {
       .when(u.group === "criticality" || u.group === "tag", (el) => el.child(h_flex().id("op-pintop").h(20).px(7).flex_none().self_start().items_center().rounded(10).border(1)
         .border_color(u.pinTop ? t.done : t.border).text_size(11).text_color(u.pinTop ? t.done : t.dim).cursor_pointer()
         .on_click(() => setUi({ pinTop: !u.pinTop })).child(u.pinTop ? "\u25cf pinned on top" : "\u25cb pinned on top")));
-    // Bring the shown space into view when it changes; one already in view stays put.
+    // Bring the shown space, or the row of its folded group, into view when it changes; one already in view stays put.
     const active = sp.findIndex((p) => p.active);
     if (sp[active]?.id !== this.revealed) {
       this.revealed = sp[active]?.id;
@@ -494,7 +502,7 @@ export default class Operations extends View {
           .hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip("New space")
           .on_click(newSpace).child(svg("mods/workspace-chrome/plus.svg").size(14))))
       .when(!collapsed && u.bar, (el) => el.child(bar()))
-      .child(v_flex().id("op-list").flex_1().min_h(0).px(collapsed ? 0 : 8).pb(10).gap(collapsed ? 0 : 2)
+      .child(v_flex().id("op-list").flex_1().min_h(0).px(collapsed ? 0 : 8).pb(10)
         .overflow_y_scrollbar().mode("always").track_scroll(this.scroll).children(rows))
       .when(collapsed, (el) => el.child(h_flex().h(28).flex_none().items_center().justify_center()
         .child(div().id("op-expand").text_size(13).text_color(t.dim).hover((s) => s.text_color(t.foreground))

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   BUILTIN, statusList, rankOf, colorOf, uiState, buildGroups, order,
-  collapseAll, collapseKeepCritical, toggle, addStatus, moveStatus, removeStatus, dropPrio, isFolded, inSight, withoutFocus,
+  collapseAll, collapseKeepCritical, toggle, addStatus, moveStatus, removeStatus, dropPrio, isFolded, withoutFocus,
 } from "../mods/operations/groups.js";
 
 const ids = (list) => list.map((s) => s.id);
@@ -208,14 +208,6 @@ test("tag view: one group per tag in the fixed order, No tag last, by priority i
 
 test("uiState keeps the tag view", () => {
   assert.equal(uiState({ group: "tag" }).group, "tag");
-});
-
-test("a folded group lists only the space you are in; an open one, and the flat list, list them all", () => {
-  const g = { id: "tag:card", spaces: [sp("a"), { ...sp("b"), active: true }] };
-  assert.deepEqual(ids(inSight({ "tag:card": true }, g)), ["b"]);
-  assert.deepEqual(ids(inSight({}, g)), ["a", "b"]);
-  assert.deepEqual(ids(inSight({ "tag:card": true }, { ...g, spaces: [sp("a")] })), []);
-  assert.deepEqual(ids(inSight({ all: true }, { ...g, id: "all" })), ["a", "b"]);
 });
 
 test("without Focus, the spaces that are not pinned need no row when they are the only group", () => {

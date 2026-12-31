@@ -41,9 +41,9 @@ A colored label for each space: Critical, High, Medium or Low. The sidebar can g
 
 Right-click a space to choose its priority and its tag.
 
-Click a group's name to collapse it. The space you are in stays in sight.
+Click a group's name to collapse it. It stays highlighted while you are in one of its spaces.
 
-<img src="images/collapsed-groups.png" width="269" alt="The sidebar with its groups collapsed: only the space you are in is listed, under its group">
+<img src="images/collapsed-groups.png" width="269" alt="The sidebar with its groups collapsed: the one that holds the space you are in is highlighted">
 
 ## Tags
 
