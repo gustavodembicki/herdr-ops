@@ -127,13 +127,16 @@ def steps(demo, cam):
 
     hand("click 200,94")
     take("workspaces", (0, 55, 620, 425))
-    hand("key 1b;right 200,194")
+    hand("key 1b;right 200,233")
     take("space-menu", (204, 90, 496, 1028))
     hand("key 1b;click 328,148;click 274,190")
     take("priorities", (0, 55, 403, 790))
     hand("click 124,190")
     take("tags", (0, 55, 403, 790))
-    hand("click 194,190;click 328,148")
+    hand("click 194,190;click 328,148;move 900,900")
+    do("operations.collapse-all")
+    take("collapsed-groups", (0, 55, 403, 330))
+    do("operations.expand-all")
 
     do("focus.context")
     hand("move 900,900")
@@ -183,7 +186,7 @@ def steps(demo, cam):
     take("pr-details", (RIGHT, 129, 1909, 978), 3)
     hand("wheel 1600,800,1200;click 1550,584;click 1860,584;sleep 400;click 1700,866;sleep 400;move 900,900")
     take("pr-by-space", (RIGHT, 129, 1912, 978))
-    hand("key 1b;right 160,194;sleep 600;click 278,992;sleep 2000;move 900,900")
+    hand("key 1b;right 160,233;sleep 600;click 278,992;sleep 2000;move 900,900")
     take("close-guard", (600, 306, 1320, 726))
     close()
 

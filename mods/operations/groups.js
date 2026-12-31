@@ -89,8 +89,8 @@ export function buildGroups({ spaces, prio, monitored, pinned, statuses, ui, tag
 
 export const order = (groups) => groups.flatMap((g) => g.spaces.map((s) => s.id));
 
-// The flat list ("all") has no label to unfold it by, so it never folds.
-const foldable = (g) => g.id !== "all";
+// Without a row of its own (the flat list, or a `bare` group) nothing could unfold a group, so it never folds.
+const foldable = (g) => g.id !== "all" && !g.bare;
 
 export const collapseAll = (groups, value) => Object.fromEntries(groups.filter(foldable).map((g) => [g.id, value]));
 
@@ -134,3 +134,10 @@ export const dropPrio = (records, keepIds) => {
 };
 
 export const isFolded = (collapsed, g) => foldable(g) && collapsed[g.id] === true;
+
+// The spaces a group lists: folded, only the one you are in.
+export const inSight = (collapsed, g) => (isFolded(collapsed, g) ? g.spaces.filter((s) => s.active) : g.spaces);
+
+// With Focus off nothing is monitored, so "Unmonitored" would say nothing: those spaces are the
+// ones not pinned, or, with no pinned ones, the whole list, which needs no row under the title.
+export const withoutFocus = (groups) => groups.map((g) => (g.id === "sec:unmonitored" ? { ...g, name: "Not pinned", bare: groups.length === 1 } : g));

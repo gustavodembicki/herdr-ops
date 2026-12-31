@@ -26,7 +26,7 @@ Where to look for each feature. `tests/features.test.mjs` also turns every one o
 | Feature | Main files | Tests | Image |
 |---|---|---|---|
 | `workspaces` | `mods/ops-status/workspaces.js`, `mods/operations/main.js` | `tests/workspaces.test.mjs` | `workspaces.png` |
-| `statuses` | `mods/operations/statuses.js`, `mods/operations/groups.js` | `tests/groups.test.mjs` | `priorities.png` |
+| `statuses` | `mods/operations/statuses.js`, `mods/operations/groups.js` | `tests/groups.test.mjs`, `tests/sidebar.test.mjs` | `priorities.png`, `collapsed-groups.png` |
 | `tags` | `shared/tags.js`, `mods/operations/tags-dialog.js`, `mods/new-space/taglist.js` | `tests/tags.test.mjs`, `tests/groups.test.mjs` | `tags.png`, `tags-first-time.png`, `choose-tag.png`, `edit-tags.png` |
 | `needsYouBar` | `mods/ops-status/attention.js`, `mods/ops-status/bar.js` | `tests/attention.test.mjs` | `needs-you-bar.png` |
 | `newSpaceDialog` | `mods/new-space/main.js`, `mods/new-space/newspace.js` | `tests/newspace.test.mjs` | `new-space-dialog.png` |
