@@ -15,6 +15,7 @@ On Windows, run this inside WSL. Everything should say `passed`. `Mods in Herdr`
 
 - Find the feature in the [feature map](AGENTS.md#feature-map): it names the files, the tests and the image.
 - Read the [rules](AGENTS.md#rules) once. They are short, and they apply to people and to AI agents.
+- Changing what people see? Start with a page of options to try: [how](design/AGENTS.md).
 - Write a test that fails first, when the behavior changes.
 - The files in `shared/` are copied into the mods that use them: after an edit, run `./ops.py share`.
 
