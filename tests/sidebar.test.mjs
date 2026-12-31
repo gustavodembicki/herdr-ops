@@ -20,7 +20,7 @@ const look = (view) => {
   const out = drawn(view);
   // The list in reading order: "tag:card" for a group's row, "a" for a space.
   const list = out.ids.filter((id) => /^op-(g-|[a-d]$)/.test(id)).map((id) => id.replace(/^op-(g-)?/, ""));
-  return { ...out, list, title: out.text.match(/^Spaces · \d+$/m)?.[0] };
+  return { ...out, list, lit: out.lit.map((id) => id.replace(/^op-(g-)?/, "")), title: out.text.match(/^Spaces · \d+$/m)?.[0] };
 };
 const TOOLS = ["op-collapse", "op-groups", "op-new"];
 
@@ -44,22 +44,30 @@ test("the flat list has the title and no group rows", async () => {
   assert.deepEqual(list, ["a", "b", "c", "d"]);
 });
 
-test("collapsing a group hides its other spaces and keeps the one you are in", async () => {
-  const { view, clicks } = await sidebar();
+test("collapsing the group you are in hides all its spaces and highlights its row", async () => {
+  const { view, clicks, lit } = await sidebar();
+  assert.deepEqual(lit, ["a"]);
   clicks["op-g-tag:card"]({});
-  assert.deepEqual(look(view).list, ["tag:card", "a", "tag:review", "c", "tag:poc", "d"]);
-  look(view).clicks["op-g-tag:card"]({});
+  const shut = look(view);
+  assert.deepEqual(shut.list, ["tag:card", "tag:review", "c", "tag:poc", "d"]);
+  assert.deepEqual(shut.lit, ["tag:card"]);
+  shut.clicks["op-g-tag:card"]({});
   assert.deepEqual(look(view).list, ["tag:card", "a", "b", "tag:review", "c", "tag:poc", "d"]);
+  assert.deepEqual(look(view).lit, ["a"]);
 });
 
-test("going to a space in a collapsed group, or adding one there, shows it and leaves the group collapsed", async () => {
+test("going to a space in a collapsed group, or adding one there, moves the highlight and leaves it collapsed", async () => {
   const all = { "tag:card": true, "tag:review": true, "tag:poc": true };
-  const { view, list } = await sidebar({ ui: { collapsed: all } });
-  assert.deepEqual(list, ["tag:card", "a", "tag:review", "tag:poc"]);
+  const { view, list, lit } = await sidebar({ ui: { collapsed: all } });
+  const scrolled = [];
+  view.scroll = { scroll_to_item: (i) => scrolled.push(i) };
+  assert.deepEqual([list, lit], [["tag:card", "tag:review", "tag:poc"], ["tag:card"]]);
   world.spaces = world.spaces.map((s) => ({ ...s, active: s.id === "c" }));
-  assert.deepEqual(look(view).list, ["tag:card", "tag:review", "c", "tag:poc"]);
+  assert.deepEqual(look(view).lit, ["tag:review"]);
   world.spaces = [...world.spaces.filter((s) => s.id !== "d").map((s) => ({ ...s, active: false })), space("d", true)];
-  assert.deepEqual(look(view).list, ["tag:card", "tag:review", "tag:poc", "d"]);
+  assert.deepEqual([look(view).list, look(view).lit], [["tag:card", "tag:review", "tag:poc"], ["tag:poc"]]);
+  // Card, line, Review, line, PoC: the list scrolls to the group's row.
+  assert.deepEqual(scrolled, [2, 4]);
   assert.deepEqual(world.shared["ops.ui"].collapsed, all);
 });
 
@@ -68,7 +76,7 @@ test("without the focus feature, no group repeats the title", async () => {
   const alone = await sidebar(off);
   assert.deepEqual(alone.list, ["a", "b", "c", "d"]);
   const two = await sidebar({ ...off, pinned: ["b"] });
-  assert.deepEqual(two.list, ["sec:pinned", "b", "sec:unmonitored", "a"]);
+  assert.deepEqual(two.list, ["sec:pinned", "b", "sec:unmonitored"]);
   assert.match(two.text, /^Not pinned$/m);
   assert.doesNotMatch(two.text, /^Spaces$/m);
 });

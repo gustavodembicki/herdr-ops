@@ -24,6 +24,7 @@ const kit = `
         else if (name === "id") seen.id = a[0];
         else if (name === "tooltip") seen.text.push(String(a[0]));
         else if (name === "on_click") seen.clicks.push(a[0]);
+        else if (name === "bg") seen.bg = a[0];
         else if (name === "content") add(a[0]);
         else if (name === "hover") a[0](make());
         return el;
@@ -79,7 +80,7 @@ export async function open(mod, props = null) {
 }
 const walk = (el, visit) => { visit(el.seen); el.seen.kids.forEach((k) => walk(k, visit)); };
 export function drawn(view) {
-  const out = { text: [], ids: [], clicks: {} };
-  walk(view.render(cx), (s) => { out.text.push(...s.text); if (s.id) { out.ids.push(s.id); out.clicks[s.id] = s.clicks[0]; } });
+  const out = { text: [], ids: [], lit: [], clicks: {} };
+  walk(view.render(cx), (s) => { out.text.push(...s.text); if (s.id) { out.ids.push(s.id); if (s.bg === "raised" && s.id.startsWith("op-")) out.lit.push(s.id); out.clicks[s.id] = s.clicks[0]; } });
   return { ...out, text: out.text.join("\n") };
 }

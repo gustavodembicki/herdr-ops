@@ -135,9 +135,6 @@ export const dropPrio = (records, keepIds) => {
 
 export const isFolded = (collapsed, g) => foldable(g) && collapsed[g.id] === true;
 
-// The spaces a group lists: folded, only the one you are in.
-export const inSight = (collapsed, g) => (isFolded(collapsed, g) ? g.spaces.filter((s) => s.active) : g.spaces);
-
 // With Focus off nothing is monitored, so "Unmonitored" would say nothing: those spaces are the
 // ones not pinned, or, with no pinned ones, the whole list, which needs no row under the title.
 export const withoutFocus = (groups) => groups.map((g) => (g.id === "sec:unmonitored" ? { ...g, name: "Not pinned", bare: groups.length === 1 } : g));
