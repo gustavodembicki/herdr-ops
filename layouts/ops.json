@@ -1,5 +1,103 @@
 {
   "id": "root",
+  "options": {
+    "workspaces": {
+      "kind": "switch",
+      "label": "Workspaces",
+      "default": true,
+      "description": "Named groups of spaces in the sidebar"
+    },
+    "statuses": {
+      "kind": "switch",
+      "label": "Priorities",
+      "default": true,
+      "description": "Priority labels, grouping and sorting by them"
+    },
+    "tags": {
+      "kind": "switch",
+      "label": "Tags",
+      "default": true,
+      "description": "What kind of work a space is"
+    },
+    "needs_you_bar": {
+      "kind": "switch",
+      "label": "Needs you bar",
+      "default": true,
+      "description": "Every agent that waits for you, above the tabs"
+    },
+    "new_space_dialog": {
+      "kind": "switch",
+      "label": "New space dialog",
+      "default": true,
+      "description": "Name, tag, workspace and folder; off makes a plain space"
+    },
+    "focus": {
+      "kind": "switch",
+      "label": "Focus",
+      "default": true,
+      "description": "Why you left a space and what comes next"
+    },
+    "briefings": {
+      "kind": "switch",
+      "label": "AI briefings",
+      "default": false,
+      "description": "Sends terminal text to the AI you chose. Needs Focus"
+    },
+    "context_tab": {
+      "kind": "switch",
+      "label": "Context tab",
+      "default": true,
+      "description": "The session history, as each space's first tab"
+    },
+    "session_summaries": {
+      "kind": "switch",
+      "label": "AI session summaries",
+      "default": false,
+      "description": "Sends conversations to the AI you chose. Needs Context tab"
+    },
+    "pr_panel": {
+      "kind": "switch",
+      "label": "Pull request panel",
+      "default": true,
+      "description": "Your open pull requests, through gh"
+    },
+    "pr_ownership": {
+      "kind": "switch",
+      "label": "Pull requests by space",
+      "default": true,
+      "description": "Each pull request belongs to a space. Needs Pull request panel"
+    },
+    "space_guard": {
+      "kind": "switch",
+      "label": "Close guard",
+      "default": true,
+      "description": "Asks before closing a space with open pull requests. Needs Pull requests by space"
+    },
+    "pr_rebase_agent": {
+      "kind": "switch",
+      "label": "Rebase agent",
+      "default": false,
+      "description": "Rebases and force-pushes the branch. Needs Pull request panel"
+    },
+    "pr_review_agent": {
+      "kind": "switch",
+      "label": "AI review agent",
+      "default": false,
+      "description": "Fixes and answers AI reviews; can force-push. Needs Pull request panel"
+    },
+    "pr_validate_agent": {
+      "kind": "switch",
+      "label": "Human review agent",
+      "default": false,
+      "description": "Judges people's comments, then asks you; can push. Needs Pull request panel"
+    },
+    "tracker": {
+      "kind": "switch",
+      "label": "Task tracker",
+      "default": false,
+      "description": "Links spaces to the cards of your tracker"
+    }
+  },
   "cloned_from": {
     "name": "main-prs",
     "version": "0.1.18"
@@ -227,5 +325,5 @@
     12,
     16
   ],
-  "preview": "layouts/main-prs.svg"
+  "preview": "layouts/ops.svg"
 }

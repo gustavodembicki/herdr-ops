@@ -48,6 +48,8 @@ class OpsTest(unittest.TestCase):
         self.install()
         self.assertTrue((self.app / "mods/operations/main.js").exists())
         self.assertTrue((self.app / "layouts/ops.json").exists())
+        for layout in (self.app / "layouts").glob("*.json"):
+            self.assertTrue((self.app / json.loads(layout.read_text(encoding="utf-8"))["preview"]).is_file(), layout.name)
         self.assertEqual((self.app / "mods/files/main.js").read_text(), "shipped")
         self.assertEqual((self.app / "settings.json").read_text(), '{"wsl": "Some-Distro"}')
         keys = json.loads((self.app / "keys.json").read_text())

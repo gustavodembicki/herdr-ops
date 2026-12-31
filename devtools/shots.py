@@ -93,6 +93,11 @@ def steps(demo, cam):
     hand("move 900,900")
     take("needs-you-bar", (403, 0, 1920, 470))
 
+    do("app.settings", section="look")
+    hand("move 960,1020")
+    take("layout-card", (586, 80, 1620, 952), 3)
+    close()
+
     settings()
     hand("move 960,1020")
     take("settings", (542, 38, 1378, 994))

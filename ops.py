@@ -108,6 +108,11 @@ def mod_files():
     return [p for p in sorted((REPO / "mods").rglob("*")) if p.is_file() and p.suffix in (".js", ".json", ".svg") and p.name != "jsconfig.json"]
 
 
+def layout_files():
+    """The layouts and the pictures Settings shows for them."""
+    return [p for p in sorted((REPO / "layouts").iterdir()) if p.suffix in (".json", ".svg")]
+
+
 def merged_keys(place):
     """The person's keys.json with the shortcuts of the ops layout added. One they already
     have in that section stays theirs."""
@@ -127,7 +132,7 @@ def merged_keys(place):
 def plan(place):
     """[(target, bytes, mode)] of everything an install writes."""
     out = [(place.app / p.relative_to(REPO), p.read_bytes(), None) for p in mod_files()]
-    out += [(place.app / "layouts" / p.name, p.read_bytes(), None) for p in sorted((REPO / "layouts").glob("*.json"))]
+    out += [(place.app / "layouts" / p.name, p.read_bytes(), None) for p in layout_files()]
     out.append((place.app / "keys.json", merged_keys(place).encode(), None))
     if not (place.app / "config.json").exists():
         out.append((place.app / "config.json", (REPO / "config.example.json").read_bytes(), None))
@@ -199,7 +204,7 @@ def install(place, yes=False, dry_run=False):
     for target, data, mode in sorted(todo, key=lambda x: x[0].name != "mod.json"):
         write(target, data, mode)
     print("Installed. Undo with: ./ops.py restore %s" % folder.name)
-    print("In Herdr, choose the \"ops\" layout, then \"Operations settings\" in the command palette.")
+    print("In Herdr, open Settings > Look and choose the \"ops\" layout: its card has a switch for every feature.")
     return 0
 
 
@@ -257,7 +262,7 @@ def sync(place):
     for mod in sorted(p for p in (REPO / "mods").iterdir() if p.is_dir()):
         live = place.app / "mods" / mod.name
         pairs += [(p, mod / p.name) for p in sorted(live.glob("*")) if p.suffix in (".js", ".svg") or p.name == "mod.json"]
-    pairs += [(place.app / "layouts" / p.name, p) for p in sorted((REPO / "layouts").glob("*.json"))]
+    pairs += [(place.app / "layouts" / p.name, p) for p in layout_files()]
     pairs += [(place.focus / name, REPO / "agent" / name) for name in FOCUS_FILES]
     changed = [(src, dst, src.read_bytes()) for src, dst in pairs if src.exists() and differs(dst, src.read_bytes())]
     try:

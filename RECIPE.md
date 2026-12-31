@@ -107,13 +107,13 @@ root (row)
 
 **Herdr's own mods it needs:** `workspace-chrome` (also for its icons), `pane`, `files`, `changes`, `menu`, `new-menu` and `worktree`. `main-prs` also uses `spaces`, `agents` and `workspace-status`.
 
-**From `herdr`:** `spaces`, `agents`, `terminals`, `panes`, `machines`, `layout`, `theme`, `window`, `keys`, `shared`, `setShared`, `exec`, `run`, `openOverlay`, `closeOverlay`, `nextCommand`, `readTextFile`, `writeTextFile`, `appHome`, `home`, `notify`, `setBadge`, `setAgentOrder`, `pickFolder`.
+**From `herdr`:** `spaces`, `agents`, `terminals`, `panes`, `machines`, `layout`, `layoutOptions`, `theme`, `window`, `keys`, `shared`, `setShared`, `exec`, `run`, `openOverlay`, `closeOverlay`, `nextCommand`, `readTextFile`, `writeTextFile`, `appHome`, `home`, `notify`, `setBadge`, `setAgentOrder`, `pickFolder`.
 
 **Commands it calls:** `space.select`, `space.new`, `space.move`, `space.rename`, `space.close`, `tab.new`, `tab.select`, `tab.move`, `tab.rename`, `tab.close`, `pane.focus`, `terminal.peek`, `layout.show`, `layout.hide`, `layout.select`, `layout.resize`, `mod.open`, `app.palette`, `tab.next`, `tab.prev`, `window.minimize`, `window.maximize`, `window.close`.
 
 **Commands it adds:** `ops-status.<feature>-on`, `-off` and `-toggle`; `ops-status.space-1` to `-9`, `space-next`, `space-prev`, `workspace-next`, `workspace-prev`, `workspace-all`; `operations.group-…`, `sort-…`, `collapse-all`, `expand-all`; `focus.context`; `pull-requests.scope-space`, `scope-all`, `scope-orphans`.
 
-**State:** shared keys under `ops.*`, `focus.*` and `pr.*`, plus `space.pinned` and `space.colors`. Settings are in `config.json` in Herdr's folder. Without that file, the defaults apply.
+**State:** shared keys under `ops.*`, `focus.*` and `pr.*`, plus `space.pinned` and `space.colors`. Settings are in `config.json` in Herdr's folder; the switches are also under `layouts.ops` in its `settings.json`. Without `config.json`, the defaults apply.
 
 **Programs it runs:**
 
@@ -127,7 +127,7 @@ root (row)
 | `claude`, `codex` or `devin` | The three pull request agents, off by default | Optional |
 | The tracker's command, `monday` by default | Card names, off by default | Optional |
 
-**Art:** small SVG icons inside each mod. No fonts, photos or sounds.
+**Art:** small SVG icons inside each mod, and a picture of each layout in `layouts/`. No fonts, photos or sounds.
 
 ## Watch out
 
@@ -147,8 +147,7 @@ root (row)
 - **Lists load late.** Wait until machines are ready before treating a missing space or agent as closed.
 - **Do not use Ctrl+Alt shortcuts on Windows.** They are AltGr on many keyboards.
 - **Limits:** workspace and priority names have up to 24 characters, short names up to 32. Spaces on other machines get no Context tab, and with any of them in the list the sidebar does not reorder Herdr's own list. The close guard covers the sidebar menu; a space closed from the command palette sends its pull requests to Unassigned.
-- **Settings in the sidebar footer opens Herdr's settings.** The switches of this layout are in **Operations settings**, in the command palette.
-- Both layouts name `layouts/main-prs.svg` as their picture, and that file is not in this folder.
+- **The switches are in two places.** They are on the layout's card in Settings > Look and in **Operations settings**, in the command palette. Herdr keeps the card's values in `settings.json`, so `ops-status` copies each change to `config.json` and back, within about three seconds. A switch flipped on the card just before Herdr closes can be lost.
 - Tried in the live app on Windows with WSL. Linux and macOS are only covered by automated tests.
 
 ## Done when
@@ -161,4 +160,4 @@ root (row)
 - Leaving a monitored space and coming back opens the Focus column with the last exit. A next action typed there is still there after a restart.
 - With `gh` logged in, PRs lists your open pull requests, and Merge asks before it does anything.
 - Closing a space that has an open pull request, from its right-click menu, shows the guard instead of closing it.
-- Turning a feature off in Operations settings removes it within a few seconds and is saved in `config.json`.
+- Turning a feature off on the layout's card or in Operations settings removes it within a few seconds and is saved in `config.json`.
