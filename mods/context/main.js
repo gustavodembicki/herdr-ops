@@ -7,16 +7,14 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, panes, theme, exec, home, run, props, shared, setShared, checking, window } from "herdr";
 import { readConfig } from "./config.js";
+import { tagList, tagOf, historyOn } from "./tags.js";
 
 const config = () => readConfig(shared("ops.config"));
 const FOCUS_PY = () => `${home()}/.local/share/herdr-ops/focus`;
 const APPS = { claude: "Claude", devin: "Devin" };
-const TAGS = { card: "Card", review: "Review", env: "Local environment", poc: "PoC" };
-const ON_BY_TAG = { card: true, poc: true };
 const EVERY = 20000;
 
 const object = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-const historyOn = (rec) => (typeof rec.hist === "boolean" ? rec.hist : Boolean(ON_BY_TAG[rec.tag]));
 const two = (n) => String(n).padStart(2, "0");
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (s) => { const d = new Date(s * 1000); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
@@ -116,13 +114,13 @@ export default class Context extends View {
     if (!me) return div().size_full().bg(t.background);
     const v = object(shared("ops.workspaces")), list = Array.isArray(v.list) ? v.list : [];
     const ws = list.find((w) => w.id === object(v.of)[this.space]);
-    const on = historyOn(rec), card = rec.card || this.data?.card;
+    const tags = tagList(shared("ops.tags")), on = historyOn(tags, rec), card = rec.card || this.data?.card;
     const sessions = this.data?.sessions ?? [];
     const last = sessions.find((s) => s.summary);
     const decisions = sessions.flatMap((s) => (s.summary?.decisions ?? []).map((d) => ({ ...d, at: s.last })))
       .filter((d, i, all) => !d.path || all.findIndex((x) => x.path === d.path) === i);
     const head = (text) => div().pt(8).text_size(12.8).font_semibold().text_color(t.foreground).child(text);
-    const meta = [has.tags ? TAGS[rec.tag] ?? "No tag" : null, has.workspaces ? ws?.name : null, card && has.tracker ? `Card ${card}` : null].filter(Boolean).join("  \u00b7  ");
+    const meta = [has.tags ? tagOf(tags, rec.tag).name : null, has.workspaces ? ws?.name : null, card && has.tracker ? `Card ${card}` : null].filter(Boolean).join("  \u00b7  ");
     const calm = (text) => div().px(13).py(11).rounded(8).border(1).border_color(t.border).bg(t.chrome).text_size(12.8).text_color(t.muted).child(text);
     const body = v_flex().w_full().max_w(920).px(24).py(20).gap(12)
       .child(div().text_size(17).font_semibold().text_color(t.foreground).child(me.name))

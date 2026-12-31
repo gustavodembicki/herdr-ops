@@ -105,7 +105,7 @@ PULL_REQUESTS = [
 SPACES = [("Checkout retries", "shop-checkout", "feat/checkout-retry", "retries", {"monitored": True, "prio": "critical", "tag": "card", "next": "Choose the wait time between tries", "card": "10000001"}),
           ("Faster search", "shop-search", "feat/search-index", "search", {"monitored": True, "prio": "high", "tag": "poc", "next": "Decide if we keep the new index"}),
           ("Seasonal banner", "shop-banner", "feat/banner", "banner", {"monitored": True, "prio": "medium", "tag": "review", "next": ""}),
-          ("Local setup", "shop", None, None, {"monitored": False, "prio": "low", "tag": "env", "next": ""}),
+          ("Local setup", "shop", None, None, {"monitored": False, "prio": "low", "tag": "chores", "next": ""}),
           ("Blog redesign", "shop-blog", "feat/blog", None, {"monitored": True, "prio": "", "tag": "card", "next": ""})]
 
 # {b bold} {m muted} {g green} {c cyan} {y yellow} {r red} {x} ends a color

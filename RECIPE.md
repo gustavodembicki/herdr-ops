@@ -18,7 +18,7 @@ Colors are theme tokens, so it follows the theme; only workspace squares, rail a
 - **Spaces**, one 28px row each: a 3px priority stripe on the left edge, an 8px state dot, a tag icon, and the name at 13px. A second line at 11.5px, such as `Done · search · 4m`, shows only while an agent there works, waits or has finished, and never on the space you are in. That space has a `raised` background and unfolds into its tabs, terminals and sub-agents when it has more than one.
 - **Footer**, 69 high: Settings and Add machine.
 
-By default the groups are Pinned, Monitored and Unmonitored, each from most to least critical. The Groups button opens a bar to group by tag, section, priority or not at all, to choose the sort order, and to filter by text. Priorities start as Critical (`ansi1`), High (`ansi3`), Medium (`ansi4`) and Low (`muted`). Tags are Card, Review, Local environment and PoC.
+By default the groups are Pinned, Monitored and Unmonitored, each from most to least critical. The Groups button opens a bar to group by tag, section, priority or not at all, to choose the sort order, and to filter by text. Priorities start as Critical (`ansi1`), High (`ansi3`), Medium (`ansi4`) and Low (`muted`). Tags are the person's own: the first New space asks for them, starting from Card, Review and PoC, and each has a name and one of 13 line icons.
 
 Narrower than 160px, the sidebar is a rail of 28px avatars with initials. It folds to 44px, or 76px on macOS to fit the window buttons.
 
@@ -95,9 +95,9 @@ root (row)
 | Mod | What it does |
 |---|---|
 | `ops-status` | Always running. Status bar; reads `config.json`; keeps who waits, the workspaces and the Context tabs. `view: "bar"` and `"list"` draw who waits; `"workspaces"`, `"move"` and `"workspace"` are the workspace menus and dialog |
-| `operations` | The sidebar list. `view: "statuses"` edits priorities, `"alias"` the short name |
+| `operations` | The sidebar list. `view: "statuses"` edits priorities, `"tags"` the tags, `"alias"` the short name |
 | `ops-menu` | Right-click menu of a space, and the Collapse menu |
-| `new-space` | Dialog for a space's name, tag, workspace and folder. With `link`, ties a tracker card to a space |
+| `new-space` | Dialog for a space's name, tag, workspace and folder. With `link`, ties a tracker card to a space; with `tag`, lists the tags for one |
 | `ops-settings` | One switch per feature |
 | `ops-tabs`, `tabs-prs` | Tab bars of `ops` and `main-prs` |
 | `focus` | `"status"` watches the space you are in; `"context"` is the column |

@@ -7,6 +7,7 @@ Mods and layouts for Herdr, plus a Python agent side. Herdr's own reference is `
 | Path | What |
 |---|---|
 | `shared/config.js` | The features, their defaults, and every rule about `config.json`. Mods can't import each other, so `./ops.py share` copies it into each one |
+| `shared/tags.js` | The person's tags and every rule about them, copied the same way into the mods that use them |
 | `mods/ops-status` | Always running: reads `config.json`, takes the feature commands, keeps workspaces, the Needs you bar and the Context tab, and keeps the layout's card in Settings > Look equal to `config.json` (`card.js`) |
 | `mods/operations`, `ops-menu`, `new-space`, `ops-settings` | Sidebar, right-click menu, New space dialog, Settings |
 | `mods/focus`, `context` | Leaving and returning to a space; its history |
@@ -26,7 +27,7 @@ Where to look for each feature. `tests/features.test.mjs` also turns every one o
 |---|---|---|---|
 | `workspaces` | `mods/ops-status/workspaces.js`, `mods/operations/main.js` | `tests/workspaces.test.mjs` | `workspaces.png` |
 | `statuses` | `mods/operations/statuses.js`, `mods/operations/groups.js` | `tests/groups.test.mjs` | `priorities.png` |
-| `tags` | `mods/operations/groups.js`, `mods/ops-menu/main.js` | `tests/groups.test.mjs` | `tags.png` |
+| `tags` | `shared/tags.js`, `mods/operations/tags-dialog.js`, `mods/new-space/taglist.js` | `tests/tags.test.mjs`, `tests/groups.test.mjs` | `tags.png`, `tags-first-time.png`, `choose-tag.png`, `edit-tags.png` |
 | `needsYouBar` | `mods/ops-status/attention.js`, `mods/ops-status/bar.js` | `tests/attention.test.mjs` | `needs-you-bar.png` |
 | `newSpaceDialog` | `mods/new-space/main.js`, `mods/new-space/newspace.js` | `tests/newspace.test.mjs` | `new-space-dialog.png` |
 | `focus` | `mods/focus/main.js`, `mods/focus/state.js` | `tests/features.test.mjs` | `focus.png` |
@@ -44,6 +45,7 @@ Where to look for each feature. `tests/features.test.mjs` also turns every one o
 ## Rules
 
 - **A new feature** needs an entry in `FEATURES`, its switch in `options` of `layouts/ops.json` (what `cardOptions()` gives), a line in `config.example.json`, the README and the map above, a section with an image in `docs/features.md`, and a check in `tests/features.test.mjs`. Off must stop the work, not only hide it. Anything that sends text to an AI, starts an agent or calls another service starts off.
+- **A decision about the interface** starts with a page, not with code: `design/<topic>-options.html`, one file that works on its own, with the options of each topic drawn as they would look, a working copy of the screen, one starting point marked Suggested, a place for notes, today's version to compare, and a button that copies the choices. Build only what the person chose there. `design/new-space-options.html` is the example.
 - **Nothing private in the repository**: no organization, person, real task name, or home folder. Those go in `config.json`. `./ops.py sync` refuses them.
 - **Every system**: no `open`, `pbcopy` or fixed paths; use `cx.open_url`, `cx.write_to_clipboard`, `home()` and `appHome()`. On Windows a mod's commands run in WSL. Avoid Ctrl+Alt shortcuts there: they are AltGr.
 - **Text on a screen is untrusted.** AI runs over it get no tools, and secrets are redacted first (`redact` in `focus.py`).
@@ -52,7 +54,7 @@ Where to look for each feature. `tests/features.test.mjs` also turns every one o
 ## Check a change
 
 ```sh
-./ops.py share    # after an edit of shared/config.js
+./ops.py share    # after an edit in shared/
 ./dev.py check    # Python 3.9+ and Node 24
 ```
 
@@ -64,5 +66,7 @@ Where to look for each feature. `tests/features.test.mjs` also turns every one o
 
 - A hidden block never starts, and a window out of sight doesn't draw: work that must go on belongs in a timer of `ops-status`.
 - A new mod's `mod.json` (`"place": "none"`) must exist before its other files, or Herdr docks it at the edge of the window.
+- Herdr closes a dialog on Esc before the mod's `on_key_down` hears it. To use Esc for something inside, bind it with `cx.bind_keys` under a `key_context` (`mods/new-space/main.js`).
+- Mouse positions are in screen pixels when the window is zoomed: compare them with the event's `bounds`, not with sizes from the layout.
 - `InputState.set_value` doesn't fire `change`.
 - `toLocaleTimeString` ignores its options.

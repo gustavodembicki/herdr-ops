@@ -177,7 +177,7 @@ def hook_prompt(payload, terminal, app):
 
 
 def history():
-    from focus_history import History, UNKNOWN
+    from focus_history import History, UNKNOWN, history_tags
 
     def terminal_now(terminal, app="devin"):
         if not terminal:
@@ -204,7 +204,8 @@ def history():
 
     return History(os.path.join(STATE, "history"), os.path.expanduser("~/.local/share/devin/cli/sessions.db"),
                    records=records, cards=cards, terminal=terminal_now, ask=headless, redact=redact,
-                   claude=os.path.expanduser("~/.claude/projects"), tracker=connectors.tracker(config()))
+                   claude=os.path.expanduser("~/.claude/projects"), tracker=connectors.tracker(config()),
+                   tags=lambda: history_tags((read_json(os.path.join(APP_HOME, "shared.json")) or {}).get("ops.tags")))
 
 
 def history_seed():

@@ -8,6 +8,8 @@
 // names no status (deleted, or blank) means "no label" and ranks after them all.
 // Shared "ops.ui" holds { group, sort, pinTop, bar, collapsed }.
 
+import { STARTERS, NO_TAG, tagOf } from "./tags.js";
+
 export const BUILTIN = [
   { id: "critical", name: "Critical", color: "ansi1" },
   { id: "high", name: "High", color: "ansi3" },
@@ -19,15 +21,6 @@ export const SWATCHES = ["#d9649a", "#e3814f", "#e5b567", "#3fae6a", "#22a99a", 
 const TOKENS = ["ansi1", "ansi2", "ansi3", "ansi4", "ansi5", "ansi6", "muted"];
 const HEX = /^#[0-9a-f]{6}$/i;
 const NAME_MAX = 24;
-// What kind of work a space is (focus.spaces[].tag); anything else reads as "" (No tag).
-export const TAGS = [
-  { id: "card", name: "Card" },
-  { id: "review", name: "Review" },
-  { id: "env", name: "Local environment" },
-  { id: "poc", name: "PoC" },
-  { id: "", name: "No tag" },
-];
-export const tagOf = (id) => TAGS.find((t) => t.id === id) ?? TAGS[TAGS.length - 1];
 
 const GROUPS = ["tag", "section", "criticality", "none"];
 const SORTS = ["desc", "asc"];
@@ -66,8 +59,8 @@ export function uiState(raw) {
 }
 
 // spaces: [{ id, name }] in model order; prio: { [id]: status id }; monitored: { [id]: bool };
-// pinned: Set of ids; tags: { [id]: tag id }. Groups come back in the order they are shown, empty ones left out.
-export function buildGroups({ spaces, prio, monitored, pinned, statuses, ui, tags = {} }) {
+// pinned: Set of ids; tags: { [id]: tag id }; tagList: the person's tags, in order. Groups come back in the order they are shown, empty ones left out.
+export function buildGroups({ spaces, prio, monitored, pinned, statuses, ui, tags = {}, tagList = STARTERS }) {
   const at = new Map(spaces.map((s, i) => [s.id, i]));
   const rank = (s) => rankOf(statuses, prio[s.id]);
   const dir = ui.sort === "asc" ? -1 : 1;
@@ -84,7 +77,7 @@ export function buildGroups({ spaces, prio, monitored, pinned, statuses, ui, tag
     ];
   } else {
     const rest = spaces.filter((s) => !(ui.pinTop && pinned.has(s.id)));
-    const byStatus = ui.group === "tag" ? TAGS.map((tag) => group(`tag:${tag.id}`, tag.name, rest.filter((s) => tagOf(tags[s.id]).id === tag.id), { tag: tag.id })) : [
+    const byStatus = ui.group === "tag" ? [...tagList, NO_TAG].map((tag) => group(`tag:${tag.id}`, tag.name, rest.filter((s) => tagOf(tagList, tags[s.id]).id === tag.id), { tag })) : [
       ...statuses.map((st, i) => group(`st:${st.id}`, st.name, rest.filter((s) => rank(s) === i), { color: st.color, status: st.id })),
       group("st:", "No label", rest.filter((s) => rank(s) === statuses.length), { status: "" }),
     ];

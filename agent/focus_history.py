@@ -38,14 +38,22 @@ def card_pattern(tracker):
     return re.compile("%s|%s" % (tracker["urlPattern"], named), re.I)
 
 
-ON_BY_TAG = {"card": True, "poc": True}
+# The tags whose spaces keep summaries until the person picks their own (STARTERS in shared/tags.js).
+ON_BY_TAG = {"card", "poc"}
 # What a terminal lookup answers when herdr-core could not be asked.
 UNKNOWN = object()
 
 
-def history_on(record):
+def history_tags(saved):
+    """The ids of the tags that keep history, from shared "ops.tags"."""
+    if not isinstance(saved, list):
+        return ON_BY_TAG
+    return {t["id"] for t in saved if isinstance(t, dict) and isinstance(t.get("id"), str) and t.get("history") is True}
+
+
+def history_on(record, tags=ON_BY_TAG):
     chosen = (record or {}).get("hist")
-    return chosen if isinstance(chosen, bool) else ON_BY_TAG.get((record or {}).get("tag"), False)
+    return chosen if isinstance(chosen, bool) else (record or {}).get("tag") in tags
 
 
 def safe(name):
@@ -124,13 +132,14 @@ def claude_messages(path):
 class History:
     """records: the spaces' records (shared "focus.spaces"); cards: card ids the PR panel
     learned; terminal(t, app): { session, state } of its running agent, None when it ended, or
-    UNKNOWN; ask(prompt): the model's answer."""
+    UNKNOWN; ask(prompt): the model's answer; tags(): the ids of the tags that keep history."""
 
-    def __init__(self, root, db, records, cards, terminal, ask, redact, now=lambda: int(time.time()), claude=None, tracker=TRACKER):
+    def __init__(self, root, db, records, cards, terminal, ask, redact, now=lambda: int(time.time()), claude=None, tracker=TRACKER, tags=lambda: ON_BY_TAG):
         self.root, self.db = root, db
         self.records, self.cards, self.terminal = records, cards, terminal
         self.ask, self.redact, self.now, self.claude = ask, redact, now, claude
         self.tracker, self.found = tracker, None
+        self.tags = tags
         self.names = card_pattern(tracker) if tracker else None
 
     def path(self, space, session, kind="json"):
@@ -158,7 +167,7 @@ class History:
         path, known = self.path(space, session), self.records().get(space) or {}
         before = read_json(path) or {}
         write_json(path, {"session": session, "app": app, "space": space, "space_name": name, "terminal": terminal,
-                          "card": self.card(space) or before.get("card"), "on": history_on(known),
+                          "card": self.card(space) or before.get("card"), "on": history_on(known, self.tags()),
                           "first": before.get("first") or self.now(), "at": self.now()})
 
     def ledgers(self):
@@ -241,10 +250,10 @@ class History:
     def due(self):
         """Ended, or quiet for a while, with something said since the last summary (or the
         last failed try: one that failed is only tried again by hand, or with news)."""
-        found, records = [], self.records()
+        found, records, tags = [], self.records(), self.tags()
         for entry in self.ledgers():
             space, session = entry["space"], entry["session"]
-            if not (history_on(records[space]) if space in records else entry.get("on")):
+            if not (history_on(records[space], tags) if space in records else entry.get("on")):
                 continue
             if entry.get("at", 0) < self.now() - KEEP_DAYS * 86400:
                 continue
@@ -256,7 +265,7 @@ class History:
             busy = isinstance(now, dict) and now.get("state") == "working"
             if ended or (not busy and said <= self.now() - QUIET):
                 found.append((said, space, session))
-        wanted = {self.card(space) for space, record in records.items() if history_on(record)} - {None}
+        wanted = {self.card(space) for space, record in records.items() if history_on(record, tags)} - {None}
         for session, known in self.claude_sessions().items():
             if known["card"] in wanted and known["last"] <= self.now() - QUIET and known["mark"] > (read_json(self.path(CLAUDE, session, "sum.json")) or {}).get("mark", 0):
                 found.append((known["last"], CLAUDE, session))

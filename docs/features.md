@@ -45,9 +45,23 @@ Right-click a space to choose its priority and its tag.
 
 `tags` · on by default
 
-What kind of work a space is: a card, a review, a local environment or a proof of concept (PoC). Each has its icon, and the sidebar can group by them.
+What kind of work a space is. The tags are yours: the first time you make a space, it asks which ones you use. Pick from the list or write your own.
 
-<img src="images/tags.png" width="269" alt="The sidebar grouped by tag: Card, Review, Local environment and PoC">
+<img src="images/tags-first-time.png" width="517" alt="The question Which tags do you use, with Card, Review, PoC and a tag called Chores picked">
+
+Up to three tags get a button, and you decide which. The others are under **Choose…**, where you can also find or create one. A space can have no tag.
+
+<img src="images/choose-tag.png" width="517" alt="The list under Choose in the New space dialog, with a search field, a tag, suggestions and Edit tags">
+
+**Edit tags…**, at the end of that list, changes names and icons, removes tags, and sets their order: drag them, or use the arrows. **Button** gives a tag one of the three buttons. **History** makes its spaces keep [AI session summaries](#ai-session-summaries), when that feature is on; a space can still choose for itself.
+
+<img src="images/edit-tags.png" width="617" alt="The Edit tags window, with columns for the tag, its spaces, its button and its history">
+
+The sidebar can group by tag, in your order.
+
+<img src="images/tags.png" width="269" alt="The sidebar grouped by tag: Card, Review, PoC and Chores">
+
+If you use a [task tracker](#task-tracker), the tag that starts as Card takes its spaces' names from the tracker, even after you rename it.
 
 ## Needs you bar
 

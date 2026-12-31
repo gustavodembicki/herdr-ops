@@ -148,9 +148,9 @@ def listed():
 
 
 def check_shared():
-    source = (REPO / "shared/config.js").read_bytes()
-    old = [p.relative_to(REPO).as_posix() for p in sorted((REPO / "mods").glob("*/config.js")) if p.read_bytes() != source]
-    return ["%s differs from shared/config.js. Edit shared/config.js, then run ./ops.py share." % p for p in old]
+    old = [(p.relative_to(REPO).as_posix(), source.name) for source in sorted((REPO / "shared").glob("*.js"))
+           for p in sorted((REPO / "mods").glob("*/" + source.name)) if p.read_bytes() != source.read_bytes()]
+    return ["%s differs from shared/%s. Edit shared/%s, then run ./ops.py share." % (p, name, name) for p, name in old]
 
 
 def check_private():
