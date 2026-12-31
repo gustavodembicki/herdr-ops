@@ -15,6 +15,7 @@ Mods and layouts for Herdr, plus a Python agent side. Herdr's own reference is `
 | `mods/ops-tabs`, `tabs-prs` | Tab bars of the `ops` and `main-prs` layouts |
 | `agent/` | `focus.py` (hooks, park, briefings), `focus_history.py` (sessions), `connectors.py` (AI tools), skills |
 | `ops.py`, `keys/`, `layouts/` | Installer and what it installs |
+| `design/` | The page to copy for every change to the interface (`template.html`), and how to use it (`AGENTS.md`) |
 | `dev.py`, `devtools/` | For contributors: the checks, the demo and the guide's images |
 
 State is Herdr's shared state (`focus.*`, `ops.*`, `pr.*`); shapes are in the header of `mods/focus/state.js` and beside each rule. The agent side keeps its files in `~/.local/state/herdr-focus`.
@@ -26,7 +27,7 @@ Where to look for each feature. `tests/features.test.mjs` also turns every one o
 | Feature | Main files | Tests | Image |
 |---|---|---|---|
 | `workspaces` | `mods/ops-status/workspaces.js`, `mods/operations/main.js` | `tests/workspaces.test.mjs` | `workspaces.png` |
-| `statuses` | `mods/operations/statuses.js`, `mods/operations/groups.js` | `tests/groups.test.mjs` | `priorities.png` |
+| `statuses` | `mods/operations/statuses.js`, `mods/operations/groups.js` | `tests/groups.test.mjs`, `tests/sidebar.test.mjs` | `priorities.png`, `collapsed-groups.png` |
 | `tags` | `shared/tags.js`, `mods/operations/tags-dialog.js`, `mods/new-space/taglist.js` | `tests/tags.test.mjs`, `tests/groups.test.mjs` | `tags.png`, `tags-first-time.png`, `choose-tag.png`, `edit-tags.png` |
 | `needsYouBar` | `mods/ops-status/attention.js`, `mods/ops-status/bar.js` | `tests/attention.test.mjs` | `needs-you-bar.png` |
 | `newSpaceDialog` | `mods/new-space/main.js`, `mods/new-space/newspace.js` | `tests/newspace.test.mjs` | `new-space-dialog.png` |
@@ -45,7 +46,7 @@ Where to look for each feature. `tests/features.test.mjs` also turns every one o
 ## Rules
 
 - **A new feature** needs an entry in `FEATURES`, its switch in `options` of `layouts/ops.json` (what `cardOptions()` gives), a line in `config.example.json`, the README and the map above, a section with an image in `docs/features.md`, and a check in `tests/features.test.mjs`. Off must stop the work, not only hide it. Anything that sends text to an AI, starts an agent or calls another service starts off.
-- **A decision about the interface** starts with a page, not with code: `design/<topic>-options.html`, one file that works on its own, with the options of each topic drawn as they would look, a working copy of the screen, one starting point marked Suggested, a place for notes, today's version to compare, and a button that copies the choices. Build only what the person chose there. `design/new-space-options.html` is the example.
+- **Every change to the interface** starts with a page the person tries, not with code: copy `design/template.html` and follow `design/AGENTS.md`. Build only what they chose there.
 - **Nothing private in the repository**: no organization, person, real task name, or home folder. Those go in `config.json`. `./ops.py sync` refuses them.
 - **Every system**: no `open`, `pbcopy` or fixed paths; use `cx.open_url`, `cx.write_to_clipboard`, `home()` and `appHome()`. On Windows a mod's commands run in WSL. Avoid Ctrl+Alt shortcuts there: they are AltGr.
 - **Text on a screen is untrusted.** AI runs over it get no tools, and secrets are redacted first (`redact` in `focus.py`).

@@ -4,7 +4,8 @@
 // Pinned, Monitored and Unmonitored (or one per tag), each from the most to the least critical
 // status (statuses are the person's: shared "ops.statuses"). The Groups button opens a bar
 // to group by section or criticality and to sort; the Collapse button and every
-// group label fold groups (shared "ops.ui"). The pure part is groups.js. The model
+// group label fold groups (shared "ops.ui"), and the space you are in stays in sight.
+// The pure part is groups.js. The model
 // is moved to follow the list (space.move); agent status never reorders it. Only the
 // active workspace's spaces are listed; ops-status keeps the workspaces.
 
@@ -16,7 +17,7 @@ import { AliasDialog } from "./alias.js";
 import { TagsDialog } from "./tags-dialog.js";
 import { tagList, tagOf, buttons, iconOf } from "./tags.js";
 import { readConfig } from "./config.js";
-import { statusList, colorOf, uiState, buildGroups, order, collapseAll, collapseKeepCritical, toggle, isFolded } from "./groups.js";
+import { statusList, colorOf, uiState, buildGroups, order, collapseAll, collapseKeepCritical, toggle, isFolded, inSight, withoutFocus } from "./groups.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -175,8 +176,7 @@ export default class Operations extends View {
   layoutOf(sp, shown) {
     const f = this.facts(sp);
     const groups = buildGroups({ spaces: shown, prio: f.prio, monitored: f.monitored, pinned: f.pinned, statuses: f.st, tags: f.tags, tagList: tagsNow(), ui: ui() });
-    // With Focus off nothing is monitored, so "Unmonitored" would say nothing.
-    return on("focus") ? groups : groups.map((g) => (g.id === "sec:unmonitored" ? { ...g, name: "Spaces" } : g));
+    return on("focus") ? groups : withoutFocus(groups);
   }
 
   // Stamps agents whose state changed. Done and idle count as one: looking at a
@@ -424,7 +424,7 @@ export default class Operations extends View {
     const matches = (s) => [s.name, recs[s.id]?.alias, on("tags") ? tagOf(ctx.tags, recs[s.id]?.tag).name : null, this.where(s, ps)].filter(Boolean).join(" ").toLowerCase().includes(q);
     const w = workspace();
     const groups = this.layoutOf(sp, sp.filter((s) => w.has(s.id) && (collapsed || !q || matches(s))));
-    const folded = (g) => !collapsed && isFolded(u.collapsed, g);
+    const folded = (g) => isFolded(u.collapsed, g);
     const rowOf = new Map();
     const build = (s, g) => {
       const info = this.info(s, list, all, listed, ps);
@@ -432,26 +432,26 @@ export default class Operations extends View {
       rowOf.set(s.id, row);
       return row;
     };
-    // A group's label: its name, how many spaces it holds and a chevron; folded, the status of each space as a dot.
+    // A group's label: a chevron, its name and how many spaces it holds; folded, the status of each space as a dot.
     // Click folds it, Option-click folds or unfolds every group like it.
     const dot = (c) => div().size(5).flex_none().rounded(3).bg(c);
     const markOf = (s) => { const x = st.find((v) => v.id === recs[s.id]?.prio); return x ? colorOf(t, x.color) : (t.idle ?? t.dim); };
     const label = (g) => h_flex().id(`op-g-${g.id}`).h(24).flex_none().px(8).gap(6).items_center().rounded(6).cursor_pointer()
       .text_size(11.5).text_color(t.dim).hover((x) => x.bg(t.hover).text_color(t.muted))
       .on_click((e) => setUi({ collapsed: e.modifiers?.alt ? collapseAll(full, !u.collapsed[g.id]) : toggle(u.collapsed, g.id) }))
+      .child(svg(`mods/workspace-chrome/chevron-${folded(g) ? "right" : "down"}.svg`).size(10).flex_none())
       .when(g.tag !== undefined, (el) => el.child(svg(iconOf(g.tag)).size(12).flex_none()))
       .when(Boolean(g.color), (el) => el.child(dot(colorOf(t, g.color))))
       .child(div().flex_1().min_w(0).truncate().child(g.name))
       .when(folded(g), (el) => el.child(h_flex().gap(3).flex_none().children(g.spaces.slice(0, 6).map((s) => dot(markOf(s))))))
-      .child(div().flex_none().text_size(10.5).child(String(g.spaces.length)))
-      .child(svg(`mods/workspace-chrome/chevron-${folded(g) ? "right" : "down"}.svg`).size(10).flex_none());
-    // The first group's name is the list's header, unless the bar is open: then the header says "Operations" and
-    // the group comes below the bar like the others. The other groups get a label, or a line in the rail.
-    const labelled = (i) => u.group !== "none" && (i > 0 || (!collapsed && u.bar));
+      .child(div().flex_none().text_size(10.5).child(String(g.spaces.length)));
+    // A line between groups; in the rail it is all that tells them apart.
     const rows = groups.flatMap((g, i) => [
-      ...(labelled(i) ? [collapsed ? div().mx(8).my(4).h(1).flex_none().bg(t.border) : label(g)] : []),
-      ...(folded(g) ? [] : g.spaces.map((s) => build(s, g))),
+      ...(i > 0 ? [div().mx(8).my(collapsed ? 4 : 3).h(1).flex_none().bg(t.border)] : []),
+      ...(collapsed || u.group === "none" || g.bare ? [] : [label(g)]),
+      ...(collapsed ? g.spaces : inSight(u.collapsed, g)).map((s) => build(s, g)),
     ]);
+    const count = groups.reduce((n, g) => n + g.spaces.length, 0);
     if (!groups.length && q) rows.push(div().px(8).py(6).text_size(11.5).text_color(t.dim).child("No spaces match"));
     else if (!groups.length && !collapsed) rows.push(v_flex().px(8).py(6).gap(8).items_start().text_size(11.5).text_color(t.dim).child("No spaces in this workspace yet.")
       .child(h_flex().id("op-first").h(26).px(10).items_center().rounded(7).border(1).border_color(t.border).text_color(t.foreground).cursor_pointer()
@@ -486,8 +486,7 @@ export default class Operations extends View {
       .when(on("workspaces"), (el) => el.child(this.switcher(w, list, collapsed, t)))
       .child(h_flex().h(31).flex_none().pl(8).pr(10).items_center().text_size(11.5).text_color(t.dim)
         .when(collapsed, (el) => el.pl(0).pr(0).justify_center())
-        .when(!collapsed, (el) => el.child(div().flex_1().min_w(0)
-          .child(groups[0] && u.group !== "none" && !u.bar ? label(groups[0]) : div().pl(8).child("Operations"))))
+        .when(!collapsed, (el) => el.child(div().flex_1().min_w(0).pl(8).truncate().child(`Spaces \u00b7 ${count}`)))
         .when(!collapsed, (el) => el.child(tool("op-collapse", "mods/operations/collapse.svg", "Collapse",
           () => openOverlay({ mod: "ops-menu", kind: "popup", width: 230, height: 112, props: { tab: "collapse" } }))))
         .when(!collapsed, (el) => el.child(tool("op-groups", "mods/operations/groups.svg", "Groups: group, sort and filter", () => setUi({ bar: !u.bar }), u.bar)))

@@ -3,3 +3,4 @@ local.json
 __pycache__/
 gpui-kit.d.ts
 jsconfig.json
+design/*-options.html
